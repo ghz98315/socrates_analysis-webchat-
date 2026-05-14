@@ -1,0 +1,104 @@
+page {
+  min-height: 100%;
+  color: #101418;
+  background: #f7f7f9;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.55;
+}
+
+view,
+text,
+button,
+input,
+textarea {
+  box-sizing: border-box;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+}
+
+button::after {
+  border: 0;
+}
+
+.page {
+  min-height: 100vh;
+  padding: 32rpx 28rpx 48rpx;
+}
+
+.page-title {
+  font-size: 44rpx;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: 0;
+}
+
+.page-subtitle {
+  margin-top: 10rpx;
+  color: #6f7680;
+  font-size: 25rpx;
+}
+
+.card {
+  border: 1rpx solid #eceef2;
+  border-radius: 28rpx;
+  background: #ffffff;
+  box-shadow: 0 12rpx 36rpx rgba(16, 20, 24, 0.05);
+}
+
+.primary-button {
+  display: flex;
+  min-height: 92rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999rpx;
+  background: #101418;
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.secondary-button {
+  display: flex;
+  min-height: 86rpx;
+  align-items: center;
+  justify-content: center;
+  border: 1rpx solid #dfe4eb;
+  border-radius: 999rpx;
+  background: #ffffff;
+  color: #101418;
+  font-size: 28rpx;
+  font-weight: 650;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48rpx;
+  padding: 0 20rpx;
+  border-radius: 999rpx;
+  background: #eef1f5;
+  color: #4f5964;
+  font-size: 23rpx;
+  font-weight: 600;
+}
+
+.pill-blue {
+  background: #e5f0ff;
+  color: #214f8b;
+}
+
+.pill-green {
+  background: #e3f9e5;
+  color: #196b3a;
+}

@@ -1,0 +1,19 @@
+<view class="page socratic-page">
+  <view class="question-panel card">
+    <text class="eyebrow">数学错题</text>
+    <text class="question-text">{{ocrContent}}</text>
+  </view>
+
+  <view class="step-card card" wx:for="{{cards}}" wx:key="key">
+    <view class="step-header">
+      <text class="step-title">{{item.title}}</text>
+      <text class="pill {{item.unlocked ? 'pill-blue' : ''}}">{{item.unlocked ? "已解锁" : "未解锁"}}</text>
+    </view>
+    <text class="step-content" wx:if="{{item.unlocked}}">{{item.content}}</text>
+    <text class="locked-copy" wx:else>点击底部按钮后按顺序揭晓。</text>
+  </view>
+
+  <view class="bottom-actions">
+    <button class="primary-button" loading="{{isLoading}}" bindtap="handleReveal">{{buttonText}}</button>
+  </view>
+</view>

@@ -1,0 +1,32 @@
+<view class="page profile-page">
+  <view class="page-title">我的</view>
+  <view class="page-subtitle">MVP 阶段先提供学习统计和配置占位</view>
+
+  <view class="credit-card card">
+    <text class="eyebrow">免费 AI 额度</text>
+    <view class="credit-number">{{creditBalance}}</view>
+    <text class="page-subtitle">只有大模型调用成功后扣减</text>
+  </view>
+
+  <view class="stats-grid">
+    <view class="stat-card card">
+      <text class="stat-number">{{questionCount}}</text>
+      <text class="muted">真实错题</text>
+    </view>
+    <view class="stat-card card">
+      <text class="stat-number">{{passedCount}}</text>
+      <text class="muted">已通关</text>
+    </view>
+  </view>
+
+  <view class="settings card">
+    <view class="setting-row">
+      <text>默认学科</text>
+      <text class="pill pill-blue">数学</text>
+    </view>
+    <view class="setting-row">
+      <text>云环境</text>
+      <text class="muted">待配置</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,17 @@
+<view class="page preview-page">
+  <view class="notice">已自动按题型排序</view>
+  <view class="page-title">组卷预览</view>
+  <view class="page-subtitle">可生成重做空白卷和分析答案卷</view>
+  <view class="card preview-card" wx:for="{{groups}}" wx:key="type">
+    <text class="group-title">{{item.title}}</text>
+    <view class="question-row" wx:for="{{item.questions}}" wx:for-item="question" wx:key="_id">
+      <text>{{question.ocr_content}}</text>
+    </view>
+    <text class="muted" wx:if="{{item.questions.length === 0}}">暂无题目</text>
+  </view>
+
+  <view class="bottom-actions">
+    <button class="secondary-button" loading="{{isGeneratingBlank}}" bindtap="handleGenerateBlank">分享空白卷</button>
+    <button class="primary-button" loading="{{isGeneratingAnswer}}" bindtap="handleGenerateAnswer">分享答案卷</button>
+  </view>
+</view>

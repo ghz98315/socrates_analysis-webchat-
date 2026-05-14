@@ -1,0 +1,119 @@
+.diagnosis-page {
+  padding-bottom: 150rpx;
+}
+
+.section-title {
+  margin: 32rpx 0 18rpx;
+  color: #101418;
+  font-size: 31rpx;
+  font-weight: 750;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.tag-button {
+  display: flex;
+  min-height: 58rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22rpx;
+  border-radius: 999rpx;
+  background: #eef1f5;
+  color: #4f5964;
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.tag-button.active {
+  background: #e5f0ff;
+  color: #214f8b;
+}
+
+.custom-row {
+  display: grid;
+  grid-template-columns: 1fr 130rpx;
+  gap: 14rpx;
+  margin-top: 20rpx;
+}
+
+.custom-input {
+  height: 72rpx;
+  padding: 0 22rpx;
+  border-radius: 20rpx;
+  background: #ffffff;
+  color: #2f3742;
+  font-size: 26rpx;
+}
+
+.custom-button {
+  display: flex;
+  height: 72rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999rpx;
+  background: #101418;
+  color: #ffffff;
+  font-size: 25rpx;
+  font-weight: 750;
+}
+
+.action-card {
+  margin-top: 24rpx;
+  padding: 30rpx;
+}
+
+.edit-card {
+  margin-top: 22rpx;
+  padding: 30rpx;
+}
+
+.action-title {
+  display: block;
+  color: #101418;
+  font-size: 30rpx;
+  font-weight: 750;
+}
+
+.action-text {
+  display: block;
+  margin-top: 14rpx;
+  color: #196b3a;
+  font-size: 26rpx;
+}
+
+.adopt-button {
+  display: flex;
+  width: 160rpx;
+  height: 64rpx;
+  align-items: center;
+  justify-content: center;
+  margin-top: 22rpx;
+  border-radius: 999rpx;
+  background: #e3f9e5;
+  color: #196b3a;
+  font-size: 25rpx;
+  font-weight: 750;
+}
+
+.action-input {
+  width: 100%;
+  min-height: 150rpx;
+  margin-top: 18rpx;
+  padding: 22rpx;
+  border-radius: 20rpx;
+  background: #f7f7f9;
+  color: #2f3742;
+  font-size: 27rpx;
+  line-height: 1.6;
+}
+
+.bottom-actions {
+  position: fixed;
+  right: 28rpx;
+  bottom: 42rpx;
+  left: 28rpx;
+}

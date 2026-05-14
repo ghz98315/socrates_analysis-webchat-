@@ -1,0 +1,42 @@
+<view class="page diagnosis-page">
+  <view class="page-title">防呆诊断</view>
+  <view class="page-subtitle">选出这道题真正的 Bug，并写下下次能执行的动作</view>
+
+  <view class="section-title">错因标签</view>
+  <view class="tag-row">
+    <button
+      wx:for="{{tagOptions}}"
+      wx:key="*this"
+      class="tag-button {{selectedTagsMap[item] ? 'active' : ''}}"
+      data-tag="{{item}}"
+      bindtap="handleToggleTag"
+    >{{item}}</button>
+  </view>
+
+  <view class="custom-row">
+    <input class="custom-input" value="{{customTag}}" maxlength="8" bindinput="handleCustomTagInput" placeholder="新增标签" />
+    <button class="custom-button" bindtap="handleAddTag">添加</button>
+  </view>
+
+  <view class="card action-card">
+    <text class="action-title">推荐防呆动作</text>
+    <text class="action-text">{{recommendedAction}}</text>
+    <button class="adopt-button" bindtap="handleAdoptAction">采纳</button>
+  </view>
+
+  <view class="card edit-card">
+    <text class="action-title">我的防呆动作</text>
+    <textarea
+      class="action-input"
+      value="{{antiMistakeAction}}"
+      maxlength="60"
+      auto-height
+      bindinput="handleActionInput"
+      placeholder="写一个下次能立刻执行的动作"
+    ></textarea>
+  </view>
+
+  <view class="bottom-actions">
+    <button class="primary-button" loading="{{isSaving}}" bindtap="handleSave">保存诊断</button>
+  </view>
+</view>

@@ -1,0 +1,37 @@
+<view class="page home-page">
+  <view class="hero card">
+    <view>
+      <text class="eyebrow">今日待击破</text>
+      <view class="hero-count">{{todayCount}}</view>
+      <text class="page-subtitle">按计划复习，不直接看答案</text>
+    </view>
+    <button class="scan-button" bindtap="handleIntake">
+      <text class="scan-icon">📷</text>
+      <text>录入错题</text>
+    </button>
+  </view>
+
+  <view class="section-title">复习进度</view>
+  <view class="steps-grid">
+    <view class="step-card card" wx:for="{{reviewStats}}" wx:key="step">
+      <text class="step-day">{{item.step}}天</text>
+      <text class="step-count">{{item.done}}/{{item.total}}</text>
+      <view class="step-track">
+        <view class="step-bar" style="width: {{item.percent}}%;"></view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-header">
+    <text class="section-title inline">待复习</text>
+    <text class="muted">{{creditBalance}} 次 AI 额度</text>
+  </view>
+  <view class="question-card card" wx:for="{{todayQuestions}}" wx:key="_id" bindtap="handleReview">
+    <view class="question-topline">
+      <text class="pill pill-blue">数学</text>
+      <text class="muted">待费曼复述</text>
+    </view>
+    <text class="question-text">{{item.ocr_content}}</text>
+    <text class="action-text">{{item.anti_mistake_action}}</text>
+  </view>
+</view>

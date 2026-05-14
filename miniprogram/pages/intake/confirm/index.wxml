@@ -1,0 +1,62 @@
+<view class="page confirm-page">
+  <view class="confirm-header">
+    <view>
+      <view class="page-title">确认错题</view>
+      <view class="page-subtitle">核对题干和题型</view>
+    </view>
+    <text class="step-badge">{{ocrResult ? "已识别" : "待识别"}}</text>
+  </view>
+
+  <view class="preview-panel">
+    <image class="preview-image" mode="aspectFit" src="{{draft.croppedPath}}" binderror="handleImageError"></image>
+  </view>
+
+  <view class="info-card">
+    <view class="info-row">
+      <text>学科</text>
+      <text class="info-value">数学</text>
+    </view>
+    <view class="info-row">
+      <text>图片状态</text>
+      <text class="info-value muted">{{draft.fileId ? "已暂存" : "待上传"}}</text>
+    </view>
+  </view>
+
+  <view class="ocr-card" wx:if="{{ocrResult}}">
+    <view class="ocr-header">
+      <view>
+        <text class="ocr-title">识别结果</text>
+        <text class="ocr-subtitle">可以直接修正错别字或公式</text>
+      </view>
+      <text class="provider-badge {{ocrResult.needs_llm_review ? 'warning' : ''}}">{{ocrResult.provider}}</text>
+    </view>
+    <textarea
+      class="ocr-textarea"
+      value="{{ocrContent}}"
+      maxlength="2000"
+      auto-height
+      bindinput="handleOcrInput"
+      placeholder="识别出的题干会显示在这里"
+    ></textarea>
+    <view class="type-row">
+      <text class="type-label">选择题型</text>
+      <view class="type-options">
+        <button
+          wx:for="{{questionTypeOptions}}"
+          wx:key="value"
+          class="type-option {{questionType === item.value ? 'active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="handleTypeChange"
+        >{{item.label}}</button>
+      </view>
+    </view>
+    <view class="hint" wx:if="{{ocrResult.needs_llm_review}}">
+      识别置信度偏低，请重点核对题干和题型。
+    </view>
+  </view>
+
+  <view class="bottom-actions">
+    <button class="secondary-button" bindtap="handleRetake">重新裁剪</button>
+    <button class="primary-button" loading="{{isRecognizing || isSaving}}" bindtap="handleNext">{{ocrResult ? "确认题型" : "识别题目"}}</button>
+  </view>
+</view>

@@ -1,0 +1,53 @@
+.notice {
+  display: inline-flex;
+  min-height: 48rpx;
+  align-items: center;
+  padding: 0 20rpx;
+  border-radius: 999rpx;
+  background: #e5f0ff;
+  color: #214f8b;
+  font-size: 23rpx;
+  font-weight: 700;
+}
+
+.preview-card {
+  margin-top: 20rpx;
+  padding: 30rpx;
+}
+
+.group-title {
+  display: block;
+  color: #101418;
+  font-size: 30rpx;
+  font-weight: 750;
+}
+
+.muted {
+  display: block;
+  margin-top: 10rpx;
+  color: #8b939e;
+  font-size: 24rpx;
+}
+
+.question-row {
+  margin-top: 18rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid #eceef2;
+  color: #2f3742;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.preview-page {
+  padding-bottom: 160rpx;
+}
+
+.bottom-actions {
+  position: fixed;
+  right: 28rpx;
+  bottom: 42rpx;
+  left: 28rpx;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18rpx;
+}

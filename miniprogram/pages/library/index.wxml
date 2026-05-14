@@ -1,0 +1,37 @@
+<view class="page library-page">
+  <view class="page-title">题库</view>
+  <view class="page-subtitle">默认只展示真实错题，假性错题不参与搜索和组卷</view>
+
+  <input class="search-box" value="{{keyword}}" bindinput="handleKeywordInput" confirm-type="search" placeholder="搜索数学错题" />
+
+  <view class="filters">
+    <button class="filter {{statusFilter === 1 ? 'active' : ''}}" data-kind="status" data-value="1" bindtap="handleFilter">待复习</button>
+    <button class="filter {{statusFilter === 2 ? 'active' : ''}}" data-kind="status" data-value="2" bindtap="handleFilter">已通关</button>
+    <button class="filter {{typeFilter === 1 ? 'active' : ''}}" data-kind="type" data-value="1" bindtap="handleFilter">选择题</button>
+    <button class="filter {{typeFilter === 2 ? 'active' : ''}}" data-kind="type" data-value="2" bindtap="handleFilter">填空题</button>
+    <button class="filter {{typeFilter === 3 ? 'active' : ''}}" data-kind="type" data-value="3" bindtap="handleFilter">解答题</button>
+  </view>
+
+  <view class="empty-card card" wx:if="{{questions.length === 0}}">
+    <text>还没有符合条件的真实错题</text>
+  </view>
+
+  <view class="question-card card" wx:for="{{questions}}" wx:key="_id">
+    <view class="question-topline">
+      <text class="pill pill-green">{{item.typeLabel}}</text>
+      <button class="select-button {{cartMap[item._id] ? 'selected' : ''}}" data-id="{{item._id}}" bindtap="handleToggleCart">
+        {{cartMap[item._id] ? "已选" : "加入"}}
+      </button>
+    </view>
+    <text class="question-text">{{item.ocr_content}}</text>
+    <view class="tag-row">
+      <text class="pill" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+    </view>
+    <text class="action-text">{{item.anti_mistake_action}}</text>
+  </view>
+
+  <view class="cart-bar">
+    <text>组卷篮 {{cartCount}} 题</text>
+    <button class="cart-button" bindtap="handlePrintPreview">预览试卷</button>
+  </view>
+</view>

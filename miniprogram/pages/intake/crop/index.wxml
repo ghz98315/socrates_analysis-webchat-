@@ -1,0 +1,15 @@
+<view class="crop-page">
+  <view class="crop-header">
+    <text class="page-title">确认错题图片</text>
+    <text class="page-subtitle">当前先使用原图识别，裁剪功能稍后恢复</text>
+  </view>
+
+  <view class="image-wrap">
+    <image class="source-image" mode="aspectFit" src="{{imagePath}}" binderror="handleImageError"></image>
+  </view>
+
+  <view class="bottom-actions">
+    <button class="secondary-button" bindtap="handleRetake">重新选择</button>
+    <button class="primary-button confirm-button" loading="{{isProcessing}}" bindtap="handleConfirm">上传识别</button>
+  </view>
+</view>

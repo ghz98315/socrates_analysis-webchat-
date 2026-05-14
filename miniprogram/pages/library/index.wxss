@@ -1,0 +1,134 @@
+.library-page {
+  padding-bottom: 150rpx;
+}
+
+.search-box {
+  display: flex;
+  width: 100%;
+  height: 84rpx;
+  align-items: center;
+  margin-top: 28rpx;
+  padding: 0 28rpx;
+  border: 1rpx solid #eceef2;
+  border-radius: 24rpx;
+  background: #ffffff;
+  color: #9aa1aa;
+  font-size: 26rpx;
+}
+
+.filters {
+  display: flex;
+  gap: 14rpx;
+  margin: 24rpx 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.filter {
+  display: inline-flex;
+  min-height: 52rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20rpx;
+  border-radius: 999rpx;
+  background: #eef1f5;
+  color: #4f5964;
+  font-size: 23rpx;
+  font-weight: 700;
+}
+
+.filter.active {
+  background: #e5f0ff;
+  color: #214f8b;
+}
+
+.empty-card {
+  padding: 36rpx 28rpx;
+  color: #8b939e;
+  font-size: 26rpx;
+}
+
+.question-card {
+  margin-bottom: 18rpx;
+  padding: 28rpx;
+}
+
+.question-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+}
+
+.select-button {
+  display: flex;
+  height: 58rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22rpx;
+  border-radius: 999rpx;
+  background: #eef1f5;
+  color: #4f5964;
+  font-size: 24rpx;
+  font-weight: 750;
+}
+
+.select-button.selected {
+  background: #101418;
+  color: #ffffff;
+}
+
+.muted {
+  color: #8b939e;
+  font-size: 24rpx;
+}
+
+.question-text {
+  display: block;
+  color: #2f3742;
+  font-size: 28rpx;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 18rpx;
+}
+
+.action-text {
+  display: block;
+  margin-top: 18rpx;
+  color: #196b3a;
+  font-size: 24rpx;
+}
+
+.cart-bar {
+  position: fixed;
+  right: 28rpx;
+  bottom: 42rpx;
+  left: 28rpx;
+  display: flex;
+  height: 96rpx;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18rpx 0 28rpx;
+  border-radius: 999rpx;
+  background: #101418;
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.cart-button {
+  display: flex;
+  height: 68rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 0 26rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  color: #101418;
+  font-size: 25rpx;
+  font-weight: 700;
+}

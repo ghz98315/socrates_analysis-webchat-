@@ -1,0 +1,56 @@
+page {
+  background: #101418;
+}
+
+.crop-page {
+  min-height: 100vh;
+  padding: 28rpx 28rpx 168rpx;
+  background: #101418;
+  color: #ffffff;
+}
+
+.crop-header {
+  margin-bottom: 28rpx;
+}
+
+.page-title {
+  display: block;
+  color: #ffffff;
+  font-size: 42rpx;
+  font-weight: 800;
+}
+
+.page-subtitle {
+  display: block;
+  margin-top: 10rpx;
+  color: #aeb6c2;
+  font-size: 25rpx;
+}
+
+.image-wrap {
+  overflow: hidden;
+  border-radius: 28rpx;
+  background: #1b2028;
+}
+
+.source-image {
+  display: block;
+  width: 694rpx;
+  height: 900rpx;
+  background: #1b2028;
+}
+
+.bottom-actions {
+  position: fixed;
+  right: 28rpx;
+  bottom: 42rpx;
+  left: 28rpx;
+  display: grid;
+  grid-template-columns: 220rpx 1fr;
+  gap: 18rpx;
+}
+
+.confirm-button {
+  background: #e3f9e5;
+  color: #196b3a;
+}

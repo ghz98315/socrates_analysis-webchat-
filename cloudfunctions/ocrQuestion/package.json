@@ -1,0 +1,11 @@
+{
+  "name": "ocrQuestion",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@alicloud/ocr-api20210707": "^3.1.2",
+    "@alicloud/openapi-client": "^0.4.14",
+    "@alicloud/tea-util": "^1.4.10",
+    "wx-server-sdk": "latest"
+  }
+}

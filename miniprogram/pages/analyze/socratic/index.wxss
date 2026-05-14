@@ -1,0 +1,62 @@
+.socratic-page {
+  padding-bottom: 158rpx;
+}
+
+.question-panel {
+  padding: 30rpx;
+  background: #ffffff;
+}
+
+.eyebrow {
+  display: block;
+  color: #6f7680;
+  font-size: 24rpx;
+  font-weight: 650;
+}
+
+.question-text {
+  display: block;
+  margin-top: 16rpx;
+  color: #2f3742;
+  font-size: 29rpx;
+  line-height: 1.65;
+}
+
+.step-card {
+  margin-top: 20rpx;
+  padding: 28rpx;
+}
+
+.step-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.step-title {
+  color: #101418;
+  font-size: 31rpx;
+  font-weight: 780;
+}
+
+.step-content {
+  display: block;
+  margin-top: 20rpx;
+  color: #2f3742;
+  font-size: 28rpx;
+  line-height: 1.65;
+}
+
+.locked-copy {
+  display: block;
+  margin-top: 18rpx;
+  color: #8b939e;
+  font-size: 24rpx;
+}
+
+.bottom-actions {
+  position: fixed;
+  right: 28rpx;
+  bottom: 42rpx;
+  left: 28rpx;
+}
