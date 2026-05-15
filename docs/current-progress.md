@@ -105,6 +105,7 @@ cloudfunctions/generatePdf
 - `judgeFeynman/index.js`：MVP 联调阶段遇到微信内容安全系统异常 `-604101` 时放行并记录日志；配置真实 DeepSeek key 时裁判成功后扣减 1 次 AI 额度，mock 裁判不扣。
 - `judgeFeynman/shared/config.js`：补齐函数内 `users` 集合配置，避免重新部署后 `shared/config` 缺失。
 - `asrTranscript/index.js`：新增腾讯云一句话识别云函数，下载云存储录音后调用 `SentenceRecognition`，转写文本通过内容安全检查后返回。
+- `ocrQuestion/textNormalize.js`：新增几何题 OCR 符号规范化规则，覆盖圈号、垂直、全等、三角形、面积符号、乘点、填空横线、作答区和图中孤立字母清理。
 - `aiSocratic/config.json`：云函数超时配置为 60 秒。
 - `judgeFeynman/config.json`：云函数超时配置为 60 秒。
 - `updateReviewResult/config.json`：云函数超时配置为 60 秒。
@@ -168,6 +169,7 @@ cloudfunctions/generatePdf
 
 - 本地 `node --check` 通过：`cloudfunctions/aiSocratic/deepseek.js`、`cloudfunctions/judgeFeynman/index.js`、苏格拉底页/诊断页/费曼页运行 JS。
 - 云函数 `config.json` 均可被 `ConvertFrom-Json` 正常解析。
+- 已用“2023 深圳矩形 ABCD 几何题”OCR 异常样例本地验证 `normalizeMathText`，可将 `textcircled 1`、`cdot`、`ABEFCB`、`_廣形ABCD` 等整理为 `①`、`BE·CF`、`△ABE≌△FCB`、`S矩形ABCD`。
 
 待验证：
 
