@@ -1,66 +1,76 @@
-// pages/profile/index.js
 Page({
+  data: {
+    creditBalance: 50,
+    questionCount: 0,
+    passedCount: 0,
+    isLoading: false
+  },
 
-    /**
-     * 页面的初始数据
-     */
-    data: {
+  onLoad() {
+    this.loadProfile();
+  },
 
-    },
+  onShow() {
+    this.loadProfile();
+  },
 
-    /**
-     * 生命周期函数--监听页面加载
-     */
-    onLoad(options) {
-
-    },
-
-    /**
-     * 生命周期函数--监听页面初次渲染完成
-     */
-    onReady() {
-
-    },
-
-    /**
-     * 生命周期函数--监听页面显示
-     */
-    onShow() {
-
-    },
-
-    /**
-     * 生命周期函数--监听页面隐藏
-     */
-    onHide() {
-
-    },
-
-    /**
-     * 生命周期函数--监听页面卸载
-     */
-    onUnload() {
-
-    },
-
-    /**
-     * 页面相关事件处理函数--监听用户下拉动作
-     */
-    onPullDownRefresh() {
-
-    },
-
-    /**
-     * 页面上拉触底事件的处理函数
-     */
-    onReachBottom() {
-
-    },
-
-    /**
-     * 用户点击右上角分享
-     */
-    onShareAppMessage() {
-
+  loadProfile() {
+    if (!wx.cloud) {
+      wx.showToast({ title: "云环境未初始化", icon: "none" });
+      return;
     }
-})
+
+    this.setData({ isLoading: true });
+    this.loadUser();
+    this.loadQuestionStats();
+  },
+
+  loadUser() {
+    wx.cloud.callFunction({
+      name: "login",
+      success: (res) => {
+        const result = res.result || {};
+        if (result.ok && result.data && result.data.user) {
+          this.setData({
+            creditBalance: result.data.user.credit_balance || 0
+          });
+          return;
+        }
+        console.error("profile login failed", JSON.stringify(result));
+      },
+      fail: (error) => {
+        console.error("profile login call failed", JSON.stringify(error));
+      }
+    });
+  },
+
+  loadQuestionStats() {
+    wx.cloud.callFunction({
+      name: "listQuestions",
+      data: {
+        status: "all",
+        question_type: "all",
+        keyword: ""
+      },
+      success: (res) => {
+        const result = res.result || {};
+        if (!result.ok || !result.data || !Array.isArray(result.data.questions)) {
+          console.error("profile listQuestions failed", JSON.stringify(result));
+          return;
+        }
+
+        const questions = result.data.questions;
+        this.setData({
+          questionCount: questions.length,
+          passedCount: questions.filter((question) => Number(question.status) === 2).length
+        });
+      },
+      fail: (error) => {
+        console.error("profile listQuestions call failed", JSON.stringify(error));
+      },
+      complete: () => {
+        this.setData({ isLoading: false });
+      }
+    });
+  }
+});

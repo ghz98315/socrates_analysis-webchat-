@@ -1,18 +1,17 @@
-import { demoQuestions } from "../../utils/mock";
 import { login } from "../../services/user";
 import { getNextPendingReviewLog, getReviewOverview, saveCurrentReviewLog } from "../../services/review";
 
 Page({
   data: {
-    todayCount: 1,
+    todayCount: 0,
     creditBalance: 50,
     reviewStats: [
-      { step: 1, done: 0, total: 1, percent: 0 },
+      { step: 1, done: 0, total: 0, percent: 0 },
       { step: 3, done: 0, total: 0, percent: 0 },
       { step: 7, done: 0, total: 0, percent: 0 },
       { step: 15, done: 0, total: 0, percent: 0 }
     ],
-    todayQuestions: demoQuestions.slice(0, 1)
+    todayQuestions: []
   },
   async onLoad() {
     const user = await login();

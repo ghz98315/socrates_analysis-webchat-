@@ -1,66 +1,164 @@
-// pages/library/index.js
-Page({
+const printCartKey = "library.printCart";
 
-    /**
-     * 页面的初始数据
-     */
-    data: {
+function typeLabel(type) {
+  if (Number(type) === 1) {
+    return "选择题";
+  }
+  if (Number(type) === 2) {
+    return "填空题";
+  }
+  return "解答题";
+}
 
-    },
+function getPrintCart() {
+  return wx.getStorageSync(printCartKey) || [];
+}
 
-    /**
-     * 生命周期函数--监听页面加载
-     */
-    onLoad(options) {
+function savePrintCart(cart) {
+  wx.setStorageSync(printCartKey, cart);
+}
 
-    },
-
-    /**
-     * 生命周期函数--监听页面初次渲染完成
-     */
-    onReady() {
-
-    },
-
-    /**
-     * 生命周期函数--监听页面显示
-     */
-    onShow() {
-
-    },
-
-    /**
-     * 生命周期函数--监听页面隐藏
-     */
-    onHide() {
-
-    },
-
-    /**
-     * 生命周期函数--监听页面卸载
-     */
-    onUnload() {
-
-    },
-
-    /**
-     * 页面相关事件处理函数--监听用户下拉动作
-     */
-    onPullDownRefresh() {
-
-    },
-
-    /**
-     * 页面上拉触底事件的处理函数
-     */
-    onReachBottom() {
-
-    },
-
-    /**
-     * 用户点击右上角分享
-     */
-    onShareAppMessage() {
-
+function toCartMap(questions) {
+  return questions.reduce((memo, question) => {
+    if (question && question._id) {
+      memo[question._id] = true;
     }
-})
+    return memo;
+  }, {});
+}
+
+function toView(question) {
+  return Object.assign({}, question, {
+    typeLabel: typeLabel(question.question_type),
+    tags: Array.isArray(question.tags) ? question.tags : []
+  });
+}
+
+Page({
+  data: {
+    keyword: "",
+    statusFilter: 1,
+    typeFilter: "all",
+    questions: [],
+    cart: [],
+    cartMap: {},
+    cartCount: 0,
+    isLoading: false
+  },
+
+  onLoad() {
+    this.restoreCart();
+    this.loadQuestions();
+  },
+
+  onShow() {
+    this.restoreCart();
+  },
+
+  restoreCart() {
+    const cart = getPrintCart();
+    this.setData({
+      cart,
+      cartMap: toCartMap(cart),
+      cartCount: cart.length
+    });
+  },
+
+  loadQuestions() {
+    if (!wx.cloud) {
+      wx.showToast({ title: "云环境未初始化", icon: "none" });
+      return;
+    }
+
+    this.setData({ isLoading: true });
+    wx.cloud.callFunction({
+      name: "listQuestions",
+      data: {
+        keyword: String(this.data.keyword || ""),
+        status: this.data.statusFilter,
+        question_type: this.data.typeFilter
+      },
+      success: (res) => {
+        const result = res.result || {};
+        if (!result.ok || !result.data || !Array.isArray(result.data.questions)) {
+          const message = result.error && result.error.message ? result.error.message : "题库查询失败";
+          wx.showToast({ title: message, icon: "none" });
+          console.error("listQuestions failed", JSON.stringify(result));
+          this.setData({ questions: [] });
+          return;
+        }
+
+        this.setData({
+          questions: result.data.questions.map(toView)
+        });
+      },
+      fail: (error) => {
+        wx.showToast({ title: "题库查询失败", icon: "none" });
+        console.error("listQuestions call failed", JSON.stringify(error));
+        this.setData({ questions: [] });
+      },
+      complete: () => {
+        this.setData({ isLoading: false });
+      }
+    });
+  },
+
+  handleKeywordInput(event) {
+    this.setData({ keyword: event.detail.value });
+    this.loadQuestions();
+  },
+
+  handleFilter(event) {
+    const dataset = event.currentTarget.dataset || {};
+    const kind = String(dataset.kind || "");
+    const value = Number(dataset.value);
+
+    if (kind === "status") {
+      this.setData({
+        statusFilter: this.data.statusFilter === value ? "all" : value
+      });
+    }
+
+    if (kind === "type") {
+      this.setData({
+        typeFilter: this.data.typeFilter === value ? "all" : value
+      });
+    }
+
+    this.loadQuestions();
+  },
+
+  handleToggleCart(event) {
+    const id = String((event.currentTarget.dataset || {}).id || "");
+    const question = this.data.questions.find((item) => item._id === id);
+    if (!question) {
+      return;
+    }
+
+    const cart = this.data.cart.slice();
+    const index = cart.findIndex((item) => item._id === id);
+    if (index >= 0) {
+      cart.splice(index, 1);
+    } else {
+      cart.push(question);
+    }
+
+    savePrintCart(cart);
+    this.setData({
+      cart,
+      cartMap: toCartMap(cart),
+      cartCount: cart.length
+    });
+  },
+
+  handlePrintPreview() {
+    if (Number(this.data.cartCount || 0) === 0) {
+      wx.showToast({ title: "先选择几道题", icon: "none" });
+      return;
+    }
+
+    wx.navigateTo({
+      url: "/pages/library/print_preview/index"
+    });
+  }
+});

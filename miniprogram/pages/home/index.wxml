@@ -26,7 +26,7 @@
     <text class="section-title inline">待复习</text>
     <text class="muted">{{creditBalance}} 次 AI 额度</text>
   </view>
-  <view class="question-card card" wx:for="{{todayQuestions}}" wx:key="_id" bindtap="handleReview">
+  <view class="question-card card" wx:for="{{todayQuestions}}" wx:key="_id" data-id="{{item._id}}" bindtap="handleReview">
     <view class="question-topline">
       <text class="pill pill-blue">数学</text>
       <text class="muted">待费曼复述</text>

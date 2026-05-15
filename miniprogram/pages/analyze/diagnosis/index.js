@@ -1,66 +1,173 @@
-// pages/analyze/diagnosis/index.js
+const defaultTags = ["知识盲区", "审题错误", "计算粗心", "模型混淆", "条件遗漏", "单位/符号错误"];
+
+function mapTags(tags) {
+  return tags.reduce((memo, tag) => {
+    memo[tag] = true;
+    return memo;
+  }, {});
+}
+
+function inferRecommendedAction(question) {
+  const content = String((question && question.ocr_content) || "");
+  if (/角|cos|sin|tan|sqrt|\\circ/.test(content)) {
+    return "下次先标出角度、单位和参考数据，再代入公式。";
+  }
+  if (/函数|方程|不等式|图像/.test(content)) {
+    return "下次先把题干条件逐条转成式子，再判断要求的目标量。";
+  }
+  return "下次先圈出题干中的限制条件，再开始列式。";
+}
+
 Page({
+  data: {
+    questionId: "",
+    tagOptions: defaultTags,
+    selectedTags: ["知识盲区"],
+    selectedTagsMap: mapTags(["知识盲区"]),
+    customTag: "",
+    recommendedAction: "下次先圈出题干中的限制条件，再开始列式。",
+    antiMistakeAction: "",
+    isSaving: false
+  },
 
-    /**
-     * 页面的初始数据
-     */
-    data: {
+  onLoad(query) {
+    console.log("diagnosis page js loaded v2");
+    const latest = wx.getStorageSync("question.latest") || {};
+    const selectedTags = latest.tags && latest.tags.length ? latest.tags : ["知识盲区"];
+    const recommendedAction = inferRecommendedAction(latest);
+    this.setData({
+      questionId: (query && query.id) || latest._id || "",
+      selectedTags,
+      selectedTagsMap: mapTags(selectedTags),
+      recommendedAction,
+      antiMistakeAction: latest.anti_mistake_action || recommendedAction
+    });
+  },
 
-    },
-
-    /**
-     * 生命周期函数--监听页面加载
-     */
-    onLoad(options) {
-
-    },
-
-    /**
-     * 生命周期函数--监听页面初次渲染完成
-     */
-    onReady() {
-
-    },
-
-    /**
-     * 生命周期函数--监听页面显示
-     */
-    onShow() {
-
-    },
-
-    /**
-     * 生命周期函数--监听页面隐藏
-     */
-    onHide() {
-
-    },
-
-    /**
-     * 生命周期函数--监听页面卸载
-     */
-    onUnload() {
-
-    },
-
-    /**
-     * 页面相关事件处理函数--监听用户下拉动作
-     */
-    onPullDownRefresh() {
-
-    },
-
-    /**
-     * 页面上拉触底事件的处理函数
-     */
-    onReachBottom() {
-
-    },
-
-    /**
-     * 用户点击右上角分享
-     */
-    onShareAppMessage() {
-
+  handleToggleTag(event) {
+    const tag = String(event.currentTarget.dataset.tag || "");
+    if (!tag) {
+      return;
     }
-})
+    const selected = new Set(this.data.selectedTags);
+    if (selected.has(tag)) {
+      selected.delete(tag);
+    } else {
+      selected.add(tag);
+    }
+    const selectedTags = Array.from(selected);
+    this.setData({
+      selectedTags,
+      selectedTagsMap: mapTags(selectedTags)
+    });
+  },
+
+  handleCustomTagInput(event) {
+    this.setData({
+      customTag: String(event.detail.value || "").trim()
+    });
+  },
+
+  handleAddTag() {
+    const tag = String(this.data.customTag || "").trim();
+    if (!tag) {
+      return;
+    }
+    const tagOptions = Array.from(new Set([...this.data.tagOptions, tag]));
+    const selectedTags = Array.from(new Set([...this.data.selectedTags, tag]));
+    this.setData({
+      tagOptions,
+      selectedTags,
+      selectedTagsMap: mapTags(selectedTags),
+      customTag: ""
+    });
+  },
+
+  handleAdoptAction() {
+    this.setData({
+      antiMistakeAction: this.data.recommendedAction
+    });
+  },
+
+  handleActionInput(event) {
+    this.setData({
+      antiMistakeAction: event.detail.value
+    });
+  },
+
+  handleSave() {
+    const questionId = String(this.data.questionId || "");
+    const tags = this.data.selectedTags;
+    const antiMistakeAction = String(this.data.antiMistakeAction || "").trim();
+
+    if (!questionId) {
+      wx.showToast({ title: "缺少错题信息", icon: "none" });
+      return;
+    }
+
+    if (!tags.length || !antiMistakeAction) {
+      wx.showToast({ title: "请选择标签并填写动作", icon: "none" });
+      return;
+    }
+
+    this.setData({ isSaving: true });
+    wx.cloud.callFunction({
+      name: "saveDiagnosis",
+      data: {
+        questionId,
+        tags,
+        anti_mistake_action: antiMistakeAction
+      },
+      success: (res) => {
+        const result = res.result || {};
+        if (!result.ok) {
+          const message = result.error && result.error.message ? result.error.message : "保存失败";
+          wx.showToast({ title: message, icon: "none" });
+          console.error("saveDiagnosis failed", JSON.stringify(result));
+          return;
+        }
+        wx.setStorageSync("question.latest", result.data.question);
+        this.createReviewLogs(questionId);
+      },
+      fail: (error) => {
+        wx.showToast({ title: "保存失败", icon: "none" });
+        console.error("saveDiagnosis call failed", JSON.stringify(error));
+        this.setData({ isSaving: false });
+      }
+    });
+  },
+
+  createReviewLogs(questionId) {
+    wx.cloud.callFunction({
+      name: "createReviewLogs",
+      data: { questionId },
+      success: (res) => {
+        const result = res.result || {};
+        if (!result.ok) {
+          console.error("createReviewLogs failed", JSON.stringify(result));
+        } else if (result.data && Array.isArray(result.data.logs)) {
+          wx.setStorageSync("review.logs", result.data.logs);
+          const firstPending = result.data.logs.find((log) => log.status === "pending") || result.data.logs[0];
+          if (firstPending) {
+            wx.setStorageSync("review.current", firstPending);
+          }
+        }
+        wx.showModal({
+          title: "复习计划已生成",
+          content: "已安排 1、3、7、15 天复习。",
+          showCancel: false,
+          success: () => {
+            wx.switchTab({ url: "/pages/home/index" });
+          }
+        });
+      },
+      fail: (error) => {
+        console.error("createReviewLogs call failed", JSON.stringify(error));
+        wx.showToast({ title: "计划生成失败", icon: "none" });
+      },
+      complete: () => {
+        this.setData({ isSaving: false });
+      }
+    });
+  }
+});

@@ -28,9 +28,20 @@ async function checkContent(tags, action) {
   if (!content) {
     return;
   }
-  await cloud.openapi.security.msgSecCheck({
-    content
-  });
+  try {
+    await cloud.openapi.security.msgSecCheck({
+      content
+    });
+  } catch (error) {
+    if (error.errCode === -604101) {
+      console.warn("msgSecCheck system error ignored in MVP debug", {
+        errCode: error.errCode,
+        errMsg: error.errMsg || error.message
+      });
+      return;
+    }
+    throw error;
+  }
 }
 
 exports.main = async (event) => {

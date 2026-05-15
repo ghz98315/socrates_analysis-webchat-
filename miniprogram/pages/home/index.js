@@ -8,17 +8,42 @@ Page({
       { step: 7, done: 0, total: 0, percent: 0 },
       { step: 15, done: 0, total: 0, percent: 0 }
     ],
-    todayQuestions: [
-      {
-        _id: "demo-question",
-        ocr_content: "已知函数 f(x)=ax^2+bx+c 的图像经过两点，求参数范围。",
-        anti_mistake_action: "先圈出条件，再判断对应的数学模型。"
-      }
-    ]
+    todayQuestions: []
   },
 
   async onLoad() {
+    this.refreshReviewOverview();
     this.tryLogin();
+  },
+
+  onShow() {
+    this.refreshReviewOverview();
+  },
+
+  refreshReviewOverview() {
+    const latest = wx.getStorageSync("question.latest");
+    const logs = wx.getStorageSync("review.logs") || [];
+    const pendingLogs = logs.filter((log) => log && log.status === "pending");
+    const todayQuestions = latest && pendingLogs.some((log) => log.question_id === latest._id)
+      ? [latest]
+      : [];
+    const reviewSteps = [1, 3, 7, 15];
+    const reviewStats = reviewSteps.map((step) => {
+      const stepLogs = logs.filter((log) => log && log.ebbinghaus_step === step);
+      const done = stepLogs.filter((log) => log.status === "passed").length;
+      const total = stepLogs.length;
+      return {
+        step,
+        done,
+        total,
+        percent: total ? Math.round((done / total) * 100) : 0
+      };
+    });
+    this.setData({
+      todayCount: pendingLogs.length || this.data.todayCount,
+      reviewStats: logs.length ? reviewStats : this.data.reviewStats,
+      todayQuestions
+    });
   },
 
   tryLogin() {
@@ -65,7 +90,21 @@ Page({
     });
   },
 
-  handleReview() {
+  handleReview(event) {
+    const questionId = event && event.currentTarget && event.currentTarget.dataset
+      ? event.currentTarget.dataset.id
+      : "";
+    const logs = wx.getStorageSync("review.logs") || [];
+    const today = new Date().toISOString().slice(0, 10);
+    const matched = logs
+      .filter((log) => log && log.status === "pending" && (!questionId || log.question_id === questionId))
+      .sort((a, b) => String(a.scheduled_date || "").localeCompare(String(b.scheduled_date || "")));
+    const dueLog = matched.find((log) => String(log.scheduled_date || "") <= today) || matched[0];
+    if (!dueLog) {
+      wx.showToast({ title: "暂无真实复习记录", icon: "none" });
+      return;
+    }
+    wx.setStorageSync("review.current", dueLog);
     wx.navigateTo({
       url: "/pages/feynman/stage/index"
     });

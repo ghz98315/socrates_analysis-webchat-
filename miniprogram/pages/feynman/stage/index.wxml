@@ -7,8 +7,8 @@
     <text class="question-text">{{question.ocr_content}}</text>
   </view>
 
-  <button class="mic-button {{isRecording ? 'recording' : ''}}" bindtouchstart="handleRecordStart" bindtouchend="handleRecordEnd">
-    {{isRecording ? "松手结束" : "按住复述"}}
+  <button class="mic-button {{isRecording ? 'recording' : ''}}" loading="{{isTranscribing}}" disabled="{{isTranscribing}}" bindtouchstart="handleRecordStart" bindtouchend="handleRecordEnd">
+    {{isTranscribing ? "转写中" : (isRecording ? "松手结束" : "按住复述")}}
   </button>
 
   <view class="transcript-panel" wx:if="{{showEditor}}">

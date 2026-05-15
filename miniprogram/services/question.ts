@@ -8,7 +8,6 @@ import type {
   UploadQuestionResult
 } from "../types/schema";
 import { callCloudFunction } from "./cloud";
-import { demoQuestions } from "../utils/mock";
 
 const latestQuestionKey = "question.latest";
 const printCartKey = "library.printCart";
@@ -97,7 +96,7 @@ export async function listQuestions(payload: ListQuestionsPayload = {}): Promise
 
 function filterLocalQuestions(payload: ListQuestionsPayload): Question[] {
   const latest = getLatestQuestion();
-  const base = latest ? [latest, ...demoQuestions] : demoQuestions;
+  const base = latest ? [latest] : [];
   const seen = new Set<string>();
   return base
     .filter((question) => {

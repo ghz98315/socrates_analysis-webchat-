@@ -25,12 +25,5 @@ export async function recognizeQuestion(fileId: string): Promise<OcrQuestionResu
     return response.data;
   }
 
-  return {
-    ocr_content: "已知函数 f(x)=ax^2+bx+c 的图像经过两点，求参数范围。（OCR 示例文本）",
-    question_type: 3,
-    subject: "math",
-    confidence: 0.72,
-    provider: "mock",
-    needs_llm_review: true
-  };
+  throw new Error(response.error?.message || "OCR 识别失败");
 }

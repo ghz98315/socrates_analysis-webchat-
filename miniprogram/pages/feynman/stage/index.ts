@@ -1,5 +1,4 @@
 import type { FeynmanJudgeResult, Question, ReviewLog } from "../../../types/schema";
-import { demoQuestion } from "../../../utils/mock";
 import { getLatestQuestion } from "../../../services/question";
 import { getCurrentReviewLog, judgeFeynman, updateReviewResult } from "../../../services/review";
 
@@ -7,7 +6,7 @@ const recorder = wx.getRecorderManager();
 
 Page({
   data: {
-    question: demoQuestion as Question,
+    question: null as Question | null,
     reviewLog: null as ReviewLog | null,
     isRecording: false,
     isSubmitting: false,
@@ -17,7 +16,7 @@ Page({
     judgeResult: null as FeynmanJudgeResult | null
   },
   onLoad() {
-    const question = getLatestQuestion() || demoQuestion;
+    const question = getLatestQuestion();
     const reviewLog = getCurrentReviewLog();
     this.setData({ question, reviewLog });
     recorder.onStop((res) => {
@@ -78,6 +77,11 @@ Page({
     const question = this.data.question as Question;
     const reviewLog = this.data.reviewLog as ReviewLog | null;
 
+    if (!question?._id) {
+      wx.showToast({ title: "请先录入真实错题", icon: "none" });
+      return;
+    }
+
     if (!transcript) {
       wx.showToast({ title: "请先补充复述文本", icon: "none" });
       return;
@@ -91,7 +95,7 @@ Page({
         transcript
       });
       await updateReviewResult({
-        reviewLogId: reviewLog?._id || `mock-review-${Date.now()}`,
+        reviewLogId: reviewLog?._id || "",
         questionId: question._id,
         is_passed: result.is_passed,
         feynman_transcript: transcript

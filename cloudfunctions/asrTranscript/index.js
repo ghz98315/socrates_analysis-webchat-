@@ -1,0 +1,137 @@
+const cloud = require("wx-server-sdk");
+const tencentcloud = require("tencentcloud-sdk-nodejs");
+const { requireOpenId } = require("./shared/auth");
+const { success, failure } = require("./shared/response");
+
+cloud.init({
+  env: cloud.DYNAMIC_CURRENT_ENV
+});
+
+const AsrClient = tencentcloud.asr.v20190614.Client;
+const MAX_AUDIO_BYTES = 600 * 1024;
+
+function requireEnv(name) {
+  const value = process.env[name];
+  if (!value) {
+    const error = new Error(`${name} is not configured`);
+    error.code = "CONFIG_ERROR";
+    throw error;
+  }
+  return value;
+}
+
+function createClient() {
+  return new AsrClient({
+    credential: {
+      secretId: requireEnv("TENCENT_SECRET_ID"),
+      secretKey: requireEnv("TENCENT_SECRET_KEY")
+    },
+    region: process.env.TENCENT_ASR_REGION || "ap-guangzhou",
+    profile: {
+      httpProfile: {
+        endpoint: "asr.tencentcloudapi.com",
+        reqTimeout: 30
+      }
+    }
+  });
+}
+
+async function checkContent(content) {
+  if (!String(content || "").trim()) {
+    return;
+  }
+
+  try {
+    await cloud.openapi.security.msgSecCheck({ content });
+  } catch (error) {
+    if (error.errCode === -604101) {
+      console.warn("msgSecCheck system error ignored in MVP debug", {
+        errCode: error.errCode,
+        errMsg: error.errMsg || error.message
+      });
+      return;
+    }
+    throw error;
+  }
+}
+
+function normalizeFormat(format) {
+  const value = String(format || "mp3").toLowerCase();
+  if (["wav", "pcm", "ogg-opus", "speex", "silk", "mp3", "m4a", "aac", "amr"].includes(value)) {
+    return value;
+  }
+  return "mp3";
+}
+
+exports.main = async (event) => {
+  try {
+    requireOpenId(cloud);
+    const fileId = String(event.fileId || "").trim();
+    const voiceFormat = normalizeFormat(event.voiceFormat);
+
+    if (!fileId) {
+      return failure("VALIDATION_ERROR", "缺少录音文件");
+    }
+
+    const audio = await cloud.downloadFile({ fileID: fileId });
+    const buffer = audio && audio.fileContent;
+    if (!buffer || buffer.length === 0) {
+      return failure("VALIDATION_ERROR", "录音文件为空");
+    }
+
+    if (buffer.length > MAX_AUDIO_BYTES) {
+      return failure("VALIDATION_ERROR", "录音太长，请控制在 60 秒内");
+    }
+
+    const client = createClient();
+    const response = await client.SentenceRecognition({
+      ProjectId: 0,
+      SubServiceType: 2,
+      EngSerViceType: process.env.TENCENT_ASR_ENGINE_MODEL_TYPE || "16k_zh",
+      SourceType: 1,
+      VoiceFormat: voiceFormat,
+      UsrAudioKey: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      Data: buffer.toString("base64"),
+      DataLen: buffer.length,
+      FilterDirty: 0,
+      FilterModal: 0,
+      FilterPunc: 0,
+      ConvertNumMode: 1,
+      WordInfo: 0
+    });
+
+    const transcript = String(response.Result || "").trim();
+    if (!transcript) {
+      return failure("ASR_EMPTY", "没有识别到有效语音");
+    }
+
+    await checkContent(transcript);
+
+    return success({
+      transcript,
+      provider: "tencent",
+      audioDuration: response.AudioDuration || 0
+    });
+  } catch (error) {
+    if (error.code === "UNAUTHORIZED") {
+      return failure("UNAUTHORIZED", "请先完成登录", error.message);
+    }
+
+    if (error.code === "CONFIG_ERROR") {
+      return failure("CONFIG_ERROR", "ASR 环境变量未配置", error.message);
+    }
+
+    if (error.errCode || /risk|security|content/i.test(error.message || "")) {
+      return failure("CONTENT_REJECTED", "转写内容暂时不能展示，请重新录制或手动输入", {
+        errCode: error.errCode,
+        errMsg: error.errMsg || error.message
+      });
+    }
+
+    return failure("SERVER_ERROR", "语音转写失败，请稍后重试", {
+      code: error.code,
+      message: error.message,
+      requestId: error.requestId
+    });
+  }
+};

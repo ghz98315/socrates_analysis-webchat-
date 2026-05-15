@@ -1,5 +1,6 @@
 const cloud = require("wx-server-sdk");
 const https = require("https");
+const { COLLECTIONS } = require("./shared/config");
 const { requireOpenId } = require("./shared/auth");
 const { success, failure } = require("./shared/response");
 
@@ -11,9 +12,22 @@ const DEFAULT_BASE_URL = "https://api.deepseek.com";
 const DEFAULT_MODEL = "deepseek-v4-flash";
 const REQUEST_TIMEOUT_MS = 30000;
 const MAX_RETRIES = 2;
+const db = cloud.database();
+const command = db.command;
 
 async function checkContent(content) {
-  await cloud.openapi.security.msgSecCheck({ content });
+  try {
+    await cloud.openapi.security.msgSecCheck({ content });
+  } catch (error) {
+    if (error.errCode === -604101) {
+      console.warn("msgSecCheck system error ignored in MVP debug", {
+        errCode: error.errCode,
+        errMsg: error.errMsg || error.message
+      });
+      return;
+    }
+    throw error;
+  }
 }
 
 function sleep(ms) {
@@ -179,9 +193,33 @@ async function judgeWithModel({ ocrContent, transcript }) {
   return result;
 }
 
+async function deductCredit(openid) {
+  const users = db.collection(COLLECTIONS.USERS);
+  const matched = await users
+    .where({
+      openid,
+      credit_balance: command.gt(0)
+    })
+    .limit(1)
+    .get();
+
+  if (matched.data.length === 0) {
+    const error = new Error("Insufficient credit");
+    error.code = "INSUFFICIENT_CREDIT";
+    throw error;
+  }
+
+  await users.doc(matched.data[0]._id).update({
+    data: {
+      credit_balance: command.inc(-1),
+      updated_at: Date.now()
+    }
+  });
+}
+
 exports.main = async (event) => {
   try {
-    requireOpenId(cloud);
+    const openid = requireOpenId(cloud);
     const questionId = String(event.questionId || "").trim();
     const ocrContent = String(event.ocrContent || "").trim();
     const transcript = String(event.transcript || "").trim();
@@ -193,11 +231,18 @@ exports.main = async (event) => {
     await checkContent(transcript);
     const result = await judgeWithModel({ questionId, ocrContent, transcript });
     await checkContent(result.feedback);
+    if (process.env.DEEPSEEK_API_KEY) {
+      await deductCredit(openid);
+    }
 
     return success(result);
   } catch (error) {
     if (error.code === "UNAUTHORIZED") {
       return failure("UNAUTHORIZED", "请先完成登录", error.message);
+    }
+
+    if (error.code === "INSUFFICIENT_CREDIT") {
+      return failure("INSUFFICIENT_CREDIT", "免费 AI 次数已用完", error.message);
     }
 
     if (error.errCode || /risk|security|content/i.test(error.message || "")) {

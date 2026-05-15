@@ -1,67 +1,119 @@
 # 当前进度快照
 
-更新时间：2026-05-14 11:20  
-当前节点：M12 继续推进真实服务接入。AppID、云环境 ID 和小程序名称已确认，DeepSeek 苏格拉底拆解与费曼裁判已接入 OpenAI 兼容 HTTP 调用，阿里云 OCR provider 已补充，下一步配置云函数环境变量后部署验证。
+更新时间：2026-05-15 17:25  
+当前节点：M12 真实服务联调中。主学习闭环已跑通到“录入真实错题 -> OCR -> 保存错题 -> 苏格拉底拆解 -> 防呆诊断 -> 生成复习计划 -> 费曼裁判 -> 更新复习结果 -> 题库组卷 -> PDF 图文生成 -> 微信分享”。OCR/PDF 图文保真和微信分享已通过。当前策略是优先把所有功能跑通，页面优化后置。下一步进入真实 ASR 转写联调。
 
-## 1. 已完成里程碑
+## 1. 已确认资料
 
-- M0-M2：工程基础、用户初始化、内容安全、AI 额度扣减。
-- M3：错题录入与四点裁剪。
-- M4：OCR 与题型判断，当前真实 OCR provider 仍为占位，默认 mock。
-- M5：真假错题分流，假性错题 `status = 0`，真实错题 `status = 1`。
-- M6：苏格拉底三步拆解，已支持 DeepSeek 真实调用；未配置 `DEEPSEEK_API_KEY` 时默认 mock。
-- M7：根因诊断与防呆动作保存。
-- M8：1、3、7、15 天复习计划生成。
-- M9：费曼挑战、录音、转写编辑、裁判、复习结果推进。
-- M10：题库、搜索筛选、组卷篮、按题型排序预览。
-- M11：组卷 PDF，包含服务端排序预览、空白卷 PDF、答案卷 PDF。
-
-## 2. 下一步
-
-M12：收尾与提审准备。
-
-已完成：
-
-- 部署与调试说明书：`docs/deployment-debug-guide.md`
-- 云函数部署清单。
-- 环境变量配置清单。
-- 真实服务接入 TODO 汇总。
-- 微信开发者工具调试步骤。
-- 提审前检查清单。
-
-## 3. 当前默认技术状态
-
-- 前端：微信原生小程序 + TypeScript。
-- 后端：微信云开发 CloudBase。
-- AppID：已填写 `wxfc75bb469bdd92c1`。
 - 小程序名称：错题攻克营。
-- 云环境 ID：已填写 `cloud1-d5ga1grol18340e23`。
-- OCR：`ocrQuestion` 已有 mock/tencent provider 结构，阿里云教育 OCR provider 已补充，待云端环境变量与真实图片验证。
-- DeepSeek：`aiSocratic` 与 `judgeFeynman` 均已支持真实 DeepSeek API 调用，并保留无密钥 mock 兜底。
-- ASR：费曼页已有录音交互，真实 ASR 未接，当前用 mock 转写文本。
-- PDF：基础版本已实现，当前中文内容会 ASCII 降级；中文字体嵌入和图片排版待增强。
+- AppID：`wxfc75bb469bdd92c1`。
+- 云环境 ID：`cloud1-d5ga1grol18340e23`。
+- 服务类别：教育工具。
+- 管理员权限：已开通。
+- 云数据库集合已创建：`users`、`questions`、`review_logs`。
+- OCR：阿里云教育 OCR 已接入并实测返回 `provider = aliyun`。
+- DeepSeek：`aiSocratic` 已实测可调用；`judgeFeynman` 已完成部署并返回裁判结果。
+- ASR：腾讯云 ASR 已开通，但当前费曼页仍使用 mock 转写文本，真实 ASR 云函数待后续开发。
 
-## 4. 关键入口文件
+## 2. 已跑通链路
 
-- 需求基线：`docs/mvp-requirements.md`
-- UI 规范：`docs/ui-style-guide.md`
-- 开发计划：`docs/mvp-dev-plan.md`
-- 部署调试说明：`docs/deployment-debug-guide.md`
-- 最新进度：`docs/current-progress.md`
-- 小程序配置：`miniprogram/app.json`
-- 云环境配置：`miniprogram/config/index.ts`
-- 题目录入确认页：`miniprogram/pages/intake/confirm/index.ts`
-- 苏格拉底页：`miniprogram/pages/analyze/socratic/index.ts`
-- 防呆诊断页：`miniprogram/pages/analyze/diagnosis/index.ts`
-- 费曼挑战页：`miniprogram/pages/feynman/stage/index.ts`
-- 题库页：`miniprogram/pages/library/index.ts`
-- 组卷预览页：`miniprogram/pages/library/print_preview/index.ts`
+已在微信开发者工具中跑通：
 
-## 5. 已有云函数
+1. 首页登录初始化，`users` 集合生成用户，默认 AI 额度 50。
+2. 录入错题入口可打开。
+3. 临时裁剪页使用原图上传，云存储中能看到图片文件。
+4. 确认页调用 `ocrQuestion` 成功，阿里云 OCR 返回题干、题型、provider。
+5. 确认题型后调用 `uploadQuestion` 保存错题。
+6. 选择“真不会”后进入苏格拉底拆解页。
+7. `aiSocratic` 调 DeepSeek 生成三步提示。
+8. 防呆诊断页可选标签、采纳/编辑防呆动作。
+9. `saveDiagnosis` 保存诊断成功。
+10. `createReviewLogs` 生成复习计划成功，`review_logs` 中生成 4 条记录。
+11. 首页待复习进入费曼挑战成功。
+12. `judgeFeynman` 返回裁判结果：`ok = true`、`is_passed = true`。
+13. 费曼裁判后复习结果更新链路通过。
+14. 题库组卷、PDF 中文显示、原题图片嵌入、微信分享已通过。
+
+## 3. 当前最新阻塞
+
+费曼挑战阻塞已解除。此前 `judgeFeynman` 未部署导致 `FUNCTION_NOT_FOUND`，目前已部署并通过真实链路返回：
+
+```json
+{"ok":true,"data":{"is_passed":true,"feedback":"方向基本正确，已经讲到核心条件和解题入口。"}}
+```
+
+已完成本地修补：
+
+- `cloudfunctions/judgeFeynman/index.js`：对齐其它已验证云函数，联调阶段遇到微信内容安全系统异常 `-604101` 时临时放行并记录日志。
+- `cloudfunctions/judgeFeynman/config.json`：新增 60 秒超时配置。
+- `cloudfunctions/updateReviewResult/config.json`：新增 60 秒超时配置。
+- `miniprogram/pages/analyze/diagnosis/index.js`：`createReviewLogs` 成功后保存 `review.logs` 与默认 `review.current`。
+- `miniprogram/pages/home/index.js` / `index.wxml`：点击待复习卡片时按题目 ID 选中本地待复习记录并写入 `review.current`。
+- `miniprogram/pages/feynman/stage/index.js`：提交裁判结果前校验 `review.current` 是否为当前题目的云端真实复习记录；若缺失或是 mock 记录，先调用 `createReviewLogs` 拉取/创建真实记录，再调用 `updateReviewResult`。
+- `miniprogram/pages/home/index.js`：没有真实 `review.logs` 时不再展示可点击的 demo 待复习卡片。
+- `miniprogram/pages/feynman/stage/index.js`：如果当前题目仍是 `demo-question`，阻止提交并提示先录入真实错题。
+- `miniprogram/utils/mock.ts`：删除 demo 题、demo 复习记录和 demo 苏格拉底数据，仅保留题型/排序工具函数。
+- `miniprogram/services/review.ts`：删除本地 mock 复习记录和 mock 更新结果兜底，复习链路只接受云端真实记录。
+- `miniprogram/services/question.ts`：题库本地兜底只返回真实缓存的 latest question，不再混入 demoQuestions。
+- `miniprogram/services/ocr.ts`：OCR 失败时抛错，不再返回示例题干。
+- `cloudfunctions/ocrQuestion/index.js`：默认 OCR provider 改为 `aliyun`，不再默认使用 mock provider。
+- `cloudfunctions/ocrQuestion/providers/mock.js`：已删除，避免示例题干进入真实错题链路。
+- 微信开发者工具侧：已在 `cloudfunctionRoot = cloudfunctions/` 根目录选择云环境，解决 `请在编辑器云函数根目录选择一个云环境` 导致的上传失败。
+- 已通过本地语法检查：`node --check cloudfunctions/judgeFeynman/index.js`、`node --check cloudfunctions/updateReviewResult/index.js`。
+
+下一步需要在微信开发者工具中执行题库与组卷 PDF 云端部署：
+
+```text
+cloudfunctions/listQuestions
+-> 上传并部署：云端安装依赖
+
+cloudfunctions/buildPrintPreview
+-> 上传并部署：云端安装依赖
+
+cloudfunctions/generatePdf
+-> 上传并部署：云端安装依赖
+```
+
+部署后继续测试：`题库 -> 搜索/筛选真实错题 -> 加入组卷篮 -> 组卷预览 -> 生成空白卷 PDF -> 生成答案卷 PDF`。
+
+## 4. 本轮关键代码变更
+
+为绕过微信开发者工具 TS 编译/缓存导致的空模板 JS 问题，已补充以下 JS 运行链路：
+
+- `miniprogram/app.js`：初始化云环境。
+- `miniprogram/pages/home/index.js`：首页登录、录入入口、费曼入口。
+- `miniprogram/pages/intake/crop/index.js`：临时原图上传，不走 canvas 裁剪。
+- `miniprogram/pages/intake/confirm/index.js`：调用 OCR、确认题型、保存错题。
+- `miniprogram/pages/analyze/socratic/index.js`：苏格拉底三步揭晓。
+- `miniprogram/pages/analyze/diagnosis/index.js`：防呆标签、动作、保存诊断、生成复习计划。
+- `miniprogram/pages/home/index.js`：点击待复习卡片时写入当前复习记录，供费曼页提交 `reviewLogId`。
+- `miniprogram/pages/feynman/stage/index.js`：录音交互、mock 转写、提交裁判。
+- `miniprogram/pages/feynman/stage/index.js`：录音结束后上传音频并调用 `asrTranscript`，ASR 失败时打开手动输入兜底。
+- `miniprogram/pages/library/index.js`：补齐实际运行 JS，调用 `listQuestions` 查询真实题库，支持搜索、筛选和组卷篮。
+- `miniprogram/pages/library/print_preview/index.js`：补齐实际运行 JS，调用 `buildPrintPreview` 云端排序预览，并调用 `generatePdf` 生成空白卷/答案卷；生成后可取临时链接并打开 PDF。
+- `miniprogram/pages/library/print_preview/index.js`：PDF 生成后优先调用 `wx.shareFileMessage` 分享到微信好友/群，不支持或失败时回退到打开 PDF 预览。
+- `miniprogram/pages/profile/index.js`：补齐实际运行 JS，调用 `login` 与 `listQuestions` 展示真实额度、真实错题数和已通关数。
+- `miniprogram/services/print.ts`：关闭 PDF mock fileId 兜底，PDF 生成失败时直接报错。
+
+云函数侧变更：
+
+- `ocrQuestion/providers/aliyun.js`：阿里云教育 OCR provider，使用云存储图片下载后临时文件流调用 SDK。
+- `ocrQuestion/index.js`：增加调试版本日志，当前版本标记 `ocrQuestion-entry-v3`。
+- `uploadQuestion/index.js`：MVP 联调阶段遇到微信内容安全系统异常 `-604101` 时放行并记录日志。
+- `aiSocratic/index.js`：MVP 联调阶段遇到微信内容安全系统异常 `-604101` 时放行并记录日志。
+- `saveDiagnosis/index.js`：MVP 联调阶段遇到微信内容安全系统异常 `-604101` 时放行并记录日志。
+- `judgeFeynman/index.js`：MVP 联调阶段遇到微信内容安全系统异常 `-604101` 时放行并记录日志；配置真实 DeepSeek key 时裁判成功后扣减 1 次 AI 额度，mock 裁判不扣。
+- `judgeFeynman/shared/config.js`：补齐函数内 `users` 集合配置，避免重新部署后 `shared/config` 缺失。
+- `asrTranscript/index.js`：新增腾讯云一句话识别云函数，下载云存储录音后调用 `SentenceRecognition`，转写文本通过内容安全检查后返回。
+- `aiSocratic/config.json`：云函数超时配置为 60 秒。
+- `judgeFeynman/config.json`：云函数超时配置为 60 秒。
+- `updateReviewResult/config.json`：云函数超时配置为 60 秒。
+
+## 5. 已部署/已验证云函数
+
+已验证可用：
 
 - `login`
-- `contentSafety`
-- `deductAiCredit`
 - `ocrQuestion`
 - `uploadQuestion`
 - `aiSocratic`
@@ -69,25 +121,32 @@ M12：收尾与提审准备。
 - `createReviewLogs`
 - `judgeFeynman`
 - `updateReviewResult`
+
+待继续部署/验证：
+
+- `asrTranscript`
 - `listQuestions`
 - `buildPrintPreview`
 - `generatePdf`
+- `contentSafety`
+- `deductAiCredit`
 
-## 6. 下次开始建议
+## 6. 当前已知问题
 
-直接按部署调试说明书继续：
+- 真实四点裁剪临时降级为“原图上传”，后续需要恢复 canvas 裁剪。
+- 阿里云 OCR 能识别，但数学公式/代数格式还需要后处理优化。
+- 防呆建议当前为规则推荐，尚未做 AI 推荐。
+- 费曼页已接入 `asrTranscript` 云函数，待部署后用真实录音验证。
+- PDF 已从 ASCII 降级版改为 CJK Type0 字体和 UTF-16BE 文本输出，并在组卷 PDF 中嵌入原题图片；OCR/PDF 图文保真和微信分享已通过。
+- OCR 已增加数学文本清洗，把 `\sqrt`、`\approx`、`3 0 ^ { \circ }` 等尽量转成 `√`、`≈`、`30°` 这类学生更易读的写法；复杂版面级还原仍需继续优化。
+- 微信内容安全 `msgSecCheck` 在联调中多次返回系统异常 `-604101`，当前对该系统异常临时放行；提审前需要重新确认正式策略。
+- 当前目录是 Git 仓库，但本轮联调变更尚未提交。
 
-1. 在云开发控制台创建 `users`、`questions`、`review_logs` 集合。
-2. 在云函数环境变量中配置 DeepSeek、阿里云 OCR、腾讯云 ASR 密钥，不写入代码仓库。
-3. 创建云数据库集合。
-4. 部署 13 个云函数。
-5. 按 `docs/deployment-debug-guide.md` 的主链路调试步骤验证。
-6. 接入真实 OCR、DeepSeek、ASR 和 PDF 中文字体增强。
-7. DeepSeek 已完成代码接入；配置云函数环境变量 `DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL`、`DEEPSEEK_MODEL` 后优先验证 `aiSocratic` 和 `judgeFeynman`。
+## 7. 重新开始时的操作顺序
 
-## 7. 注意事项
-
-- 当前目录不是 Git 仓库，没有 commit 快照。
-- 已通过文件级检查：`app.json` 页面文件齐全，JSON 可解析。
-- 真实微信开发者工具编译、云函数部署、云环境调用尚未在当前环境验证。
-- M10 云函数 `listQuestions` 预留了 `tag` 参数，但标签筛选 UI 暂未实现。
+1. 打开微信开发者工具，确认云环境为 `cloud1-d5ga1grol18340e23`。
+2. 部署 `cloudfunctions/asrTranscript`，使用“上传并部署：云端安装依赖”。
+3. 配置 `asrTranscript` 环境变量：`TENCENT_SECRET_ID`、`TENCENT_SECRET_KEY`、`TENCENT_ASR_REGION=ap-guangzhou`、`TENCENT_ASR_ENGINE_MODEL_TYPE=16k_zh`。
+4. 进入费曼挑战，长按录音、松手结束，确认能返回可编辑转写文本。
+5. 编辑转写文本后提交裁判，确认裁判和复习结果更新仍正常。
+6. ASR 失败时确认能打开手动输入兜底。

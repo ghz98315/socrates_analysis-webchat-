@@ -1,12 +1,11 @@
 import type { SocraticSteps } from "../../../types/schema";
-import { demoQuestion } from "../../../utils/mock";
 import { requestSocraticSteps, socraticStepMeta } from "../../../services/socratic";
 import { getLatestQuestion } from "../../../services/question";
 
 Page({
   data: {
     questionId: "",
-    ocrContent: demoQuestion.ocr_content,
+    ocrContent: "",
     isLoading: false,
     unlockedCount: 0,
     steps: null as SocraticSteps | null,
@@ -19,9 +18,16 @@ Page({
   },
   onLoad(query: Record<string, string>) {
     const latest = getLatestQuestion();
+    const questionId = query.id || latest?._id || "";
+    const ocrContent = latest?.ocr_content || "";
+    if (!questionId || !ocrContent) {
+      wx.showToast({ title: "请先录入真实错题", icon: "none" });
+      this.setData({ buttonText: "返回录入" });
+      return;
+    }
     this.setData({
-      questionId: query.id || latest?._id || demoQuestion._id,
-      ocrContent: latest?.ocr_content || demoQuestion.ocr_content
+      questionId,
+      ocrContent
     });
   },
   async handleReveal() {
@@ -31,6 +37,11 @@ Page({
       steps: SocraticSteps | null;
       unlockedCount: number;
     };
+
+    if (!data.questionId || !data.ocrContent) {
+      wx.navigateTo({ url: "/pages/intake/confirm/index" });
+      return;
+    }
 
     if (data.unlockedCount >= socraticStepMeta.length) {
       wx.navigateTo({

@@ -17,7 +17,7 @@ export async function buildPrintPreview(questionIds: string[]): Promise<Question
   const response = await callCloudFunction<BuildPrintPreviewResult, BuildPrintPreviewPayload>({
     name: "buildPrintPreview",
     data: { questionIds },
-    allowMock: true
+    allowMock: false
   });
 
   if (response.ok && response.data?.questions) {
@@ -31,15 +31,12 @@ export async function generatePdf(questionIds: string[], kind: PdfKind): Promise
   const response = await callCloudFunction<GeneratePdfResult, GeneratePdfPayload>({
     name: "generatePdf",
     data: { questionIds, kind },
-    allowMock: true
+    allowMock: false
   });
 
   if (response.ok && response.data?.fileId) {
     return response.data;
   }
 
-  return {
-    fileId: `mock-cloud://${Date.now()}/${kind}-paper.pdf`,
-    kind
-  };
+  throw new Error(response.error?.message || "PDF 生成失败");
 }

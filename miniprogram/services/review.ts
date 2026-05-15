@@ -10,7 +10,6 @@ import type {
   UpdateReviewResult,
   UpdateReviewResultPayload
 } from "../types/schema";
-import { demoQuestion } from "../utils/mock";
 import { callCloudFunction } from "./cloud";
 import { getLatestQuestion } from "./question";
 
@@ -38,7 +37,7 @@ export async function createReviewLogs(questionId: string): Promise<ReviewLog[]>
   const response = await callCloudFunction<CreateReviewLogsResult, CreateReviewLogsPayload>({
     name: "createReviewLogs",
     data: { questionId },
-    allowMock: true
+    allowMock: false
   });
 
   if (response.ok && response.data?.logs) {
@@ -46,18 +45,15 @@ export async function createReviewLogs(questionId: string): Promise<ReviewLog[]>
     return response.data.logs;
   }
 
-  const logs = createMockReviewLogs(questionId);
-  saveLocalReviewLogs(logs);
-  return logs;
+  return [];
 }
 
 export function getReviewOverview(): ReviewOverview {
   const logs = getLocalReviewLogs();
   const latest = getLatestQuestion();
-  const question = latest || demoQuestion;
   const today = formatDate(new Date());
   const pendingDueLogs = logs.filter((log) => log.status === "pending" && log.scheduled_date <= today);
-  const todayQuestions: Question[] = pendingDueLogs.length ? [question] : [demoQuestion];
+  const todayQuestions: Question[] = latest && pendingDueLogs.some((log) => log.question_id === latest._id) ? [latest] : [];
   const reviewStats = reviewSteps.map((step) => {
     const stepLogs = logs.filter((log) => log.ebbinghaus_step === step);
     const done = stepLogs.filter((log) => log.status === "passed").length;
@@ -71,7 +67,7 @@ export function getReviewOverview(): ReviewOverview {
   });
 
   return {
-    todayCount: pendingDueLogs.length || 1,
+    todayCount: pendingDueLogs.length,
     reviewStats,
     todayQuestions
   };
@@ -109,7 +105,7 @@ export async function updateReviewResult(payload: UpdateReviewResultPayload): Pr
   const response = await callCloudFunction<UpdateReviewResult, UpdateReviewResultPayload>({
     name: "updateReviewResult",
     data: payload,
-    allowMock: true
+    allowMock: false
   });
 
   if (response.ok && response.data) {
@@ -117,9 +113,7 @@ export async function updateReviewResult(payload: UpdateReviewResultPayload): Pr
     return response.data;
   }
 
-  const fallback = createLocalReviewResult(payload);
-  mergeLocalReviewResult(fallback);
-  return fallback;
+  throw new Error(response.error?.message || "复习结果保存失败");
 }
 
 function mergeLocalReviewResult(result: UpdateReviewResult): void {
@@ -130,60 +124,6 @@ function mergeLocalReviewResult(result: UpdateReviewResult): void {
   }
   saveLocalReviewLogs(nextLogs);
   saveCurrentReviewLog(result.log);
-}
-
-function createLocalReviewResult(payload: UpdateReviewResultPayload): UpdateReviewResult {
-  const current = getCurrentReviewLog();
-  const now = Date.now();
-  const log: ReviewLog = {
-    ...(current as ReviewLog),
-    _id: payload.reviewLogId,
-    question_id: payload.questionId,
-    status: payload.is_passed ? "passed" : "failed",
-    feynman_transcript: payload.feynman_transcript,
-    created_at: current?.created_at || now
-  };
-
-  if (payload.is_passed) {
-    return {
-      log,
-      question_status: current?.ebbinghaus_step === 15 ? 2 : 1
-    };
-  }
-
-  return {
-    log,
-    nextLog: {
-      _id: `mock-review-retry-${now}`,
-      openid: "demo-openid",
-      question_id: payload.questionId,
-      scheduled_date: formatDate(addDays(new Date(), 1)),
-      ebbinghaus_step: 1,
-      status: "pending",
-      feynman_transcript: "",
-      created_at: now
-    }
-  };
-}
-
-function createMockReviewLogs(questionId: string): ReviewLog[] {
-  const now = new Date();
-  return reviewSteps.map((step) => ({
-    _id: `mock-review-${questionId}-${step}`,
-    openid: "demo-openid",
-    question_id: questionId,
-    scheduled_date: formatDate(addDays(now, step)),
-    ebbinghaus_step: step,
-    status: "pending",
-    feynman_transcript: "",
-    created_at: Date.now()
-  }));
-}
-
-function addDays(date: Date, days: number): Date {
-  const next = new Date(date);
-  next.setDate(next.getDate() + days);
-  return next;
 }
 
 function formatDate(date: Date): string {

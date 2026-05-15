@@ -28,9 +28,20 @@ function stepsToCache(steps) {
 
 async function checkDisplayText(steps) {
   const content = [steps.knowledge_point, steps.breakthrough, steps.pitfall].join("\n");
-  await cloud.openapi.security.msgSecCheck({
-    content
-  });
+  try {
+    await cloud.openapi.security.msgSecCheck({
+      content
+    });
+  } catch (error) {
+    if (error.errCode === -604101) {
+      console.warn("msgSecCheck system error ignored in MVP debug", {
+        errCode: error.errCode,
+        errMsg: error.errMsg || error.message
+      });
+      return;
+    }
+    throw error;
+  }
 }
 
 async function deductCredit(openid) {
