@@ -10,6 +10,31 @@ function mapTags(tags: string[]): Record<string, boolean> {
   }, {});
 }
 
+function compactAction(text: unknown): string {
+  return String(text || "")
+    .replace(/[。；;,.，]/g, "，")
+    .split("，")
+    .map((item) => item.trim())
+    .find((item) => item.length >= 8 && item.length <= 28) || "";
+}
+
+function inferRecommendedAction(content: string, steps: { pitfall?: string } | null): string {
+  const pitfallAction = compactAction(steps?.pitfall);
+  if (pitfallAction) {
+    return pitfallAction;
+  }
+  if (/角|cos|sin|tan|√|sqrt|\\circ|°/.test(content)) {
+    return "先标角度单位，再代入公式。";
+  }
+  if (/函数|方程|不等式|图像/.test(content)) {
+    return "先把条件逐条转成式子。";
+  }
+  if (/面积|周长|体积|圆|三角形|平行/.test(content)) {
+    return "先在图上标出已知量。";
+  }
+  return "先圈限制条件，再开始列式。";
+}
+
 Page({
   data: {
     questionId: "",
@@ -23,11 +48,14 @@ Page({
   },
   onLoad(query: Record<string, string>) {
     const latest = getLatestQuestion();
+    const steps = wx.getStorageSync("ai.steps.latest") || null;
+    const recommendedAction = inferRecommendedAction(latest?.ocr_content || "", steps);
     this.setData({
       questionId: query.id || latest?._id || "",
       selectedTags: latest?.tags?.length ? latest.tags : ["知识盲区"],
       selectedTagsMap: mapTags(latest?.tags?.length ? latest.tags : ["知识盲区"]),
-      antiMistakeAction: latest?.anti_mistake_action || ""
+      recommendedAction,
+      antiMistakeAction: latest?.anti_mistake_action || recommendedAction
     });
   },
   handleToggleTag(event: WechatMiniprogram.BaseEvent) {

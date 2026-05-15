@@ -1,16 +1,31 @@
 <view class="page socratic-page">
-  <view class="question-panel card">
-    <text class="eyebrow">数学错题</text>
+  <view class="socratic-header">
+    <text class="page-title">苏格拉底拆解</text>
+    <text class="page-subtitle">只看提示，不看答案；先找卡点，再进入诊断。</text>
+  </view>
+
+  <view class="question-panel">
+    <view class="question-meta">
+      <text class="eyebrow">原题摘录</text>
+      <text class="question-status">{{unlockedCount}} / 3</text>
+    </view>
     <text class="question-text">{{ocrContent}}</text>
   </view>
 
-  <view class="step-card card" wx:for="{{cards}}" wx:key="key">
+  <view class="step-card {{item.unlocked ? 'unlocked' : ''}}" wx:for="{{cards}}" wx:key="key">
     <view class="step-header">
-      <text class="step-title">{{item.title}}</text>
+      <view class="step-heading">
+        <text class="step-index">{{item.label}}</text>
+        <text class="step-title">{{item.title}}</text>
+      </view>
       <text class="pill {{item.unlocked ? 'pill-blue' : ''}}">{{item.unlocked ? "已解锁" : "未解锁"}}</text>
     </view>
     <text class="step-content" wx:if="{{item.unlocked}}">{{item.content}}</text>
-    <text class="locked-copy" wx:else>点击底部按钮后按顺序揭晓。</text>
+    <view class="locked-state" wx:else>
+      <view class="locked-line long"></view>
+      <view class="locked-line short"></view>
+      <text class="locked-copy">点击底部按钮后按顺序揭晓。</text>
+    </view>
   </view>
 
   <view class="bottom-actions">

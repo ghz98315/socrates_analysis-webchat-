@@ -3,7 +3,15 @@
     <text class="stage-title">费曼挑战</text>
     <text class="stage-subtitle">{{statusText}}</text>
   </view>
+
+  <view class="rubric-row">
+    <text class="rubric-item">讲考点</text>
+    <text class="rubric-item">讲条件</text>
+    <text class="rubric-item">讲第一步</text>
+  </view>
+
   <view class="question-panel">
+    <text class="question-label">只看题目复述</text>
     <text class="question-text">{{question.ocr_content}}</text>
   </view>
 
@@ -12,12 +20,20 @@
   </button>
 
   <view class="transcript-panel" wx:if="{{showEditor}}">
-    <text class="editor-title">修正转写文本</text>
+    <view class="panel-head">
+      <text class="editor-title">修正转写文本</text>
+      <text class="panel-hint">提交前检查三件事</text>
+    </view>
+    <view class="mini-checklist">
+      <text>核心考点</text>
+      <text>条件转化</text>
+      <text>第一步入口</text>
+    </view>
     <textarea class="transcript-input" value="{{transcript}}" maxlength="1200" auto-height bindinput="handleTranscriptInput"></textarea>
     <button class="submit-button" loading="{{isSubmitting}}" bindtap="handleSubmit">提交裁判</button>
   </view>
 
-  <view class="result-panel" wx:if="{{judgeResult}}">
+  <view class="result-panel {{judgeResult.is_passed ? 'passed' : 'failed'}}" wx:if="{{judgeResult}}">
     <text class="result-title">{{judgeResult.is_passed ? "通过" : "需要重来"}}</text>
     <text class="result-text">{{judgeResult.feedback}}</text>
     <button class="submit-button" bindtap="handleDone">完成</button>

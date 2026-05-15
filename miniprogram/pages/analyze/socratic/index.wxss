@@ -1,10 +1,22 @@
 .socratic-page {
-  padding-bottom: 158rpx;
+  padding-bottom: 166rpx;
+}
+
+.socratic-header {
+  margin-bottom: 26rpx;
 }
 
 .question-panel {
-  padding: 30rpx;
+  padding: 28rpx 30rpx;
+  border: 1rpx solid #e4e9ef;
+  border-radius: 24rpx;
   background: #ffffff;
+}
+
+.question-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .eyebrow {
@@ -12,6 +24,17 @@
   color: #6f7680;
   font-size: 24rpx;
   font-weight: 650;
+}
+
+.question-status {
+  min-width: 88rpx;
+  border-radius: 999rpx;
+  background: #e5f0ff;
+  color: #214f8b;
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 44rpx;
+  text-align: center;
 }
 
 .question-text {
@@ -25,12 +48,42 @@
 .step-card {
   margin-top: 20rpx;
   padding: 28rpx;
+  border: 1rpx solid #eceef2;
+  border-radius: 24rpx;
+  background: #f0f2f5;
+}
+
+.step-card.unlocked {
+  background: #ffffff;
+  box-shadow: 0 12rpx 36rpx rgba(16, 20, 24, 0.05);
 }
 
 .step-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 18rpx;
+}
+
+.step-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.step-index {
+  display: flex;
+  width: 48rpx;
+  height: 48rpx;
+  flex: 0 0 48rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16rpx;
+  background: #101418;
+  color: #ffffff;
+  font-size: 21rpx;
+  font-weight: 800;
 }
 
 .step-title {
@@ -45,6 +98,25 @@
   color: #2f3742;
   font-size: 28rpx;
   line-height: 1.65;
+}
+
+.locked-state {
+  margin-top: 22rpx;
+}
+
+.locked-line {
+  height: 22rpx;
+  border-radius: 999rpx;
+  background: #dfe4eb;
+}
+
+.locked-line.long {
+  width: 72%;
+}
+
+.locked-line.short {
+  width: 46%;
+  margin-top: 14rpx;
 }
 
 .locked-copy {

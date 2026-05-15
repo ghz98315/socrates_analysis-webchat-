@@ -1,6 +1,11 @@
 <view class="page diagnosis-page">
   <view class="page-title">防呆诊断</view>
-  <view class="page-subtitle">选出这道题真正的 Bug，并写下下次能执行的动作</view>
+  <view class="page-subtitle">把错因变成一个下次能立刻执行的检查动作。</view>
+
+  <view class="diagnosis-summary">
+    <text class="summary-label">本题目标</text>
+    <text class="summary-text">找出失误类型，留下复习时可验证的防错动作。</text>
+  </view>
 
   <view class="section-title">错因标签</view>
   <view class="tag-row">
@@ -18,14 +23,19 @@
     <button class="custom-button" bindtap="handleAddTag">添加</button>
   </view>
 
-  <view class="card action-card">
-    <text class="action-title">推荐防呆动作</text>
+  <view class="action-card">
+    <view class="action-head">
+      <text class="action-title">推荐防呆动作</text>
+      <button class="adopt-button" bindtap="handleAdoptAction">采纳</button>
+    </view>
     <text class="action-text">{{recommendedAction}}</text>
-    <button class="adopt-button" bindtap="handleAdoptAction">采纳</button>
   </view>
 
-  <view class="card edit-card">
-    <text class="action-title">我的防呆动作</text>
+  <view class="edit-card">
+    <view class="action-head">
+      <text class="action-title">我的防呆动作</text>
+      <text class="hint-text">建议 8-24 字</text>
+    </view>
     <textarea
       class="action-input"
       value="{{antiMistakeAction}}"
@@ -34,6 +44,7 @@
       bindinput="handleActionInput"
       placeholder="写一个下次能立刻执行的动作"
     ></textarea>
+    <text class="input-tip">避免“认真、仔细”这类空话，写成可检查动作。</text>
   </view>
 
   <view class="bottom-actions">

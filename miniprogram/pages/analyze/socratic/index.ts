@@ -14,7 +14,7 @@ Page({
       content: "",
       unlocked: false
     })),
-    buttonText: "揭晓知识点"
+    buttonText: "揭晓考点定位"
   },
   onLoad(query: Record<string, string>) {
     const latest = getLatestQuestion();
@@ -55,6 +55,7 @@ Page({
       this.setData({ isLoading: true });
       try {
         steps = await requestSocraticSteps(data.questionId, data.ocrContent);
+        wx.setStorageSync("ai.steps.latest", steps);
         this.setData({ steps });
       } catch (error) {
         wx.showToast({

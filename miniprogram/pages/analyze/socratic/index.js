@@ -1,7 +1,7 @@
 const stepMeta = [
-  { key: "knowledge_point", title: "知识点探测", buttonText: "揭晓突破口" },
-  { key: "breakthrough", title: "突破口密码", buttonText: "揭晓避坑指南" },
-  { key: "pitfall", title: "避坑指南", buttonText: "进入防呆诊断" }
+  { key: "knowledge_point", title: "考点定位", label: "01", buttonText: "揭晓切入点" },
+  { key: "breakthrough", title: "第一步切入", label: "02", buttonText: "揭晓防错点" },
+  { key: "pitfall", title: "防错检查", label: "03", buttonText: "进入防呆诊断" }
 ];
 
 Page({
@@ -16,7 +16,7 @@ Page({
       content: "",
       unlocked: false
     })),
-    buttonText: "揭晓知识点"
+    buttonText: "揭晓考点定位"
   },
 
   onLoad(query) {
@@ -71,9 +71,10 @@ Page({
             title: message,
             icon: "none"
           });
-          console.error("aiSocratic failed", JSON.stringify(result));
+        console.error("aiSocratic failed", JSON.stringify(result));
           return;
         }
+        wx.setStorageSync("ai.steps.latest", result.data);
         this.setData({ steps: result.data });
         this.revealNext(result.data);
       },
@@ -97,7 +98,7 @@ Page({
       content: this.normalizeStepContent(steps[meta.key], meta.key),
       unlocked: index < unlockedCount
     }));
-    const buttonTextList = ["揭晓突破口", "揭晓避坑指南", "进入防呆诊断"];
+    const buttonTextList = ["揭晓第一步", "揭晓防错检查", "进入防呆诊断"];
     this.setData({
       unlockedCount,
       cards,
@@ -112,8 +113,8 @@ Page({
     }
     const fallback = {
       knowledge_point: "先判断这道题考查的核心概念和数量关系。",
-      breakthrough: "把题干条件逐条转成式子，再看要求的目标量。",
-      pitfall: "不要急着代数计算，先检查角度、单位和近似值。"
+      breakthrough: "把题干条件逐条转成式子、图形标注或已知清单。",
+      pitfall: "动笔前先检查定义域、端点、单位、角度或近似条件。"
     };
     return fallback[key] || "";
   }

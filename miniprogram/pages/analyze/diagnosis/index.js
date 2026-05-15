@@ -7,15 +7,30 @@ function mapTags(tags) {
   }, {});
 }
 
-function inferRecommendedAction(question) {
+function compactAction(text) {
+  return String(text || "")
+    .replace(/[。；;,.，]/g, "，")
+    .split("，")
+    .map((item) => item.trim())
+    .find((item) => item.length >= 8 && item.length <= 28);
+}
+
+function inferRecommendedAction(question, steps) {
   const content = String((question && question.ocr_content) || "");
-  if (/角|cos|sin|tan|sqrt|\\circ/.test(content)) {
-    return "下次先标出角度、单位和参考数据，再代入公式。";
+  const pitfallAction = compactAction(steps && steps.pitfall);
+  if (pitfallAction) {
+    return pitfallAction;
+  }
+  if (/角|cos|sin|tan|√|sqrt|\\circ|°/.test(content)) {
+    return "先标角度单位，再代入公式。";
   }
   if (/函数|方程|不等式|图像/.test(content)) {
-    return "下次先把题干条件逐条转成式子，再判断要求的目标量。";
+    return "先把条件逐条转成式子。";
   }
-  return "下次先圈出题干中的限制条件，再开始列式。";
+  if (/面积|周长|体积|圆|三角形|平行/.test(content)) {
+    return "先在图上标出已知量。";
+  }
+  return "先圈限制条件，再开始列式。";
 }
 
 Page({
@@ -33,8 +48,9 @@ Page({
   onLoad(query) {
     console.log("diagnosis page js loaded v2");
     const latest = wx.getStorageSync("question.latest") || {};
+    const steps = wx.getStorageSync("ai.steps.latest") || null;
     const selectedTags = latest.tags && latest.tags.length ? latest.tags : ["知识盲区"];
-    const recommendedAction = inferRecommendedAction(latest);
+    const recommendedAction = inferRecommendedAction(latest, steps);
     this.setData({
       questionId: (query && query.id) || latest._id || "",
       selectedTags,

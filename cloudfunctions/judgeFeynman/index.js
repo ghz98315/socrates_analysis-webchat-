@@ -160,8 +160,8 @@ async function judgeWithModel({ ocrContent, transcript }) {
     return {
       is_passed: isPassed,
       feedback: isPassed
-        ? "方向基本正确，已经讲到核心条件和解题入口。"
-        : "复述还不够完整，请补充题目条件如何转化为解题入口。"
+        ? "通过：已经讲到核心条件和第一步入口。"
+        : "还差一步：补充题干条件怎样变成式子或图形关系。"
     };
   }
 
@@ -176,11 +176,11 @@ async function judgeWithModel({ ocrContent, transcript }) {
         {
           role: "system",
           content:
-            "你是数学错题复述裁判。判断学生是否讲到核心知识点、题目条件转化方式和解题入口。计算细节错误可宽容，方向错误不通过。必须输出 JSON，字段为 is_passed 和 feedback。"
+            "你是数学错题费曼复述裁判。只判断学生是否真的理解解题入口，不要求完整算出答案。通过标准：1. 说出本题核心知识点或模型；2. 说清至少一个题干条件如何转化为式子、图形关系或限制；3. 说明第一步应该先做什么。计算小错、口误可宽容；核心模型错、条件漏读、只复述题干、只说“套公式”不通过。必须输出 JSON，不要 Markdown，字段为 is_passed 和 feedback。feedback 不超过 60 个中文字符，必须指出已通过点或最关键缺口。"
         },
         {
           role: "user",
-          content: `题干：${ocrContent}\n学生复述：${transcript}\n请给出是否通过和一句具体反馈。`
+          content: `题干：${ocrContent}\n学生复述：${transcript}\n请按通过标准裁判，并给出一句具体反馈。`
         }
       ]
     }

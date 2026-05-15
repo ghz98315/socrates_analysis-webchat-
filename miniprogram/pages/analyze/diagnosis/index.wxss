@@ -2,6 +2,29 @@
   padding-bottom: 150rpx;
 }
 
+.diagnosis-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  margin-top: 26rpx;
+  padding: 24rpx 26rpx;
+  border-left: 6rpx solid #101418;
+  border-radius: 20rpx;
+  background: #ffffff;
+}
+
+.summary-label {
+  color: #6f7680;
+  font-size: 23rpx;
+  font-weight: 700;
+}
+
+.summary-text {
+  color: #2f3742;
+  font-size: 27rpx;
+  line-height: 1.55;
+}
+
 .section-title {
   margin: 32rpx 0 18rpx;
   color: #101418;
@@ -64,11 +87,24 @@
 .action-card {
   margin-top: 24rpx;
   padding: 30rpx;
+  border: 1rpx solid #cfe8d2;
+  border-radius: 24rpx;
+  background: #f4fbf5;
 }
 
 .edit-card {
   margin-top: 22rpx;
   padding: 30rpx;
+  border: 1rpx solid #eceef2;
+  border-radius: 24rpx;
+  background: #ffffff;
+}
+
+.action-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18rpx;
 }
 
 .action-title {
@@ -78,20 +114,26 @@
   font-weight: 750;
 }
 
+.hint-text {
+  color: #9aa1aa;
+  font-size: 23rpx;
+}
+
 .action-text {
   display: block;
-  margin-top: 14rpx;
+  margin-top: 18rpx;
   color: #196b3a;
-  font-size: 26rpx;
+  font-size: 30rpx;
+  font-weight: 760;
+  line-height: 1.5;
 }
 
 .adopt-button {
   display: flex;
-  width: 160rpx;
+  width: 132rpx;
   height: 64rpx;
   align-items: center;
   justify-content: center;
-  margin-top: 22rpx;
   border-radius: 999rpx;
   background: #e3f9e5;
   color: #196b3a;
@@ -109,6 +151,13 @@
   color: #2f3742;
   font-size: 27rpx;
   line-height: 1.6;
+}
+
+.input-tip {
+  display: block;
+  margin-top: 14rpx;
+  color: #6f7680;
+  font-size: 23rpx;
 }
 
 .bottom-actions {

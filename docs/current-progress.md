@@ -140,7 +140,7 @@ cloudfunctions/generatePdf
 - PDF 已从 ASCII 降级版改为 CJK Type0 字体和 UTF-16BE 文本输出，并在组卷 PDF 中嵌入原题图片；OCR/PDF 图文保真和微信分享已通过。
 - OCR 已增加数学文本清洗，把 `\sqrt`、`\approx`、`3 0 ^ { \circ }` 等尽量转成 `√`、`≈`、`30°` 这类学生更易读的写法；复杂版面级还原仍需继续优化。
 - 微信内容安全 `msgSecCheck` 在联调中多次返回系统异常 `-604101`，当前对该系统异常临时放行；提审前需要重新确认正式策略。
-- 当前目录是 Git 仓库，但本轮联调变更尚未提交。
+- 真实服务联调变更已提交本地 checkpoint：`35d021e Checkpoint real service integration`。
 
 ## 7. 重新开始时的操作顺序
 
@@ -150,3 +150,26 @@ cloudfunctions/generatePdf
 4. 进入费曼挑战，长按录音、松手结束，确认能返回可编辑转写文本。
 5. 编辑转写文本后提交裁判，确认裁判和复习结果更新仍正常。
 6. ASR 失败时确认能打开手动输入兜底。
+
+## 8. 本轮体验优化进展
+
+更新时间：2026-05-15 21:00
+
+已完成：
+
+- `cloudfunctions/aiSocratic/deepseek.js`：升级苏格拉底拆解提示词，把三步输出明确为“考点定位、第一步切入、防错检查”；要求贴合题干、可执行，禁止给最终答案和完整推导。
+- `cloudfunctions/judgeFeynman/index.js`：升级费曼裁判提示词，按“核心知识点/模型、条件转化、第一步入口”三项标准判断；反馈要求指出通过点或关键缺口。
+- `miniprogram/pages/analyze/socratic/*`：优化苏格拉底页结构，增加页面标题、原题摘录、3 步进度、编号卡片和锁定态骨架，让用户更清楚当前处在哪一步。
+- `miniprogram/pages/analyze/diagnosis/*`：优化防呆诊断页，将推荐动作改成更短的可执行检查；优先复用 AI 第三步防错提示，页面增加目标说明、推荐动作卡、输入提示。
+- `miniprogram/pages/feynman/stage/*`：优化费曼挑战页，增加三项复述标准提示、题目标签、转写提交前检查项和通过/未通过结果分层。
+- `miniprogram/services/socratic.ts` 与关键 TS 源文件已同步，避免后续 TS 编译覆盖运行 JS 的体验文案。
+
+已验证：
+
+- 本地 `node --check` 通过：`cloudfunctions/aiSocratic/deepseek.js`、`cloudfunctions/judgeFeynman/index.js`、苏格拉底页/诊断页/费曼页运行 JS。
+- 云函数 `config.json` 均可被 `ConvertFrom-Json` 正常解析。
+
+待验证：
+
+- 在微信开发者工具中预览苏格拉底页、诊断页、费曼页，确认小屏布局、按钮文案、textarea、底部操作区没有遮挡或溢出。
+- 部署新版 `aiSocratic` 与 `judgeFeynman` 后，用真实错题验证 AI 提示质量和裁判反馈是否明显优于旧版。
