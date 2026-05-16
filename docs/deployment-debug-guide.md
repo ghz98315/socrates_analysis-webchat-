@@ -205,17 +205,24 @@ DEEPSEEK_MODEL=deepseek-v4-flash
 
 - 腾讯云 ASR 已开通。
 - 凭证需要配置到云函数环境变量。
-- ASR 云函数代码需要下一步补齐。
+- `cloudfunctions/asrTranscript` 已补齐腾讯云一句话识别调用。
+- 费曼页运行态 JS 与 TS 源文件均已接入录音上传、`asrTranscript` 调用和手动输入兜底。
 
 计划配置：
 
 ```text
-ASR_PROVIDER=tencent
 TENCENT_SECRET_ID=你的新 SecretId
 TENCENT_SECRET_KEY=你的新 SecretKey
 TENCENT_ASR_REGION=ap-guangzhou
 TENCENT_ASR_ENGINE_MODEL_TYPE=16k_zh
 ```
+
+部署后验证：
+
+1. 使用“上传并部署：云端安装依赖”部署 `cloudfunctions/asrTranscript`。
+2. 进入费曼挑战，长按录音并松手结束。
+3. 确认可返回可编辑转写文本。
+4. 断开或错误配置 ASR 环境变量时，确认页面会回退到手动输入兜底。
 
 ## 7. 密钥安全要求
 

@@ -9,7 +9,9 @@
 - 首页待复习题进入费曼挑战页。
 - 费曼页显示当前错题 OCR 文本。
 - 支持按住录音、松手结束。
-- 录音结束后展示转写文本编辑器。
+- 录音结束后上传音频并调用 `asrTranscript`。
+- `asrTranscript` 成功时展示可编辑转写文本。
+- ASR 上传或转写失败时展示手动输入兜底。
 - 用户可修正转写文本。
 - 提交后调用 `judgeFeynman`。
 - 裁判结果展示通过/需要重来。
@@ -20,11 +22,13 @@
 
 未实现：
 
-- 真实 ASR。
-- 真实 DeepSeek 费曼裁判。
 - 云函数版首页复习记录查询。
 
-当前 ASR 和 DeepSeek 未配置时使用 mock 文本与规则裁判。
+待部署/验证：
+
+- `cloudfunctions/asrTranscript` 需要在微信开发者工具中使用“上传并部署：云端安装依赖”部署。
+- `asrTranscript` 需要配置腾讯云 ASR 环境变量：`TENCENT_SECRET_ID`、`TENCENT_SECRET_KEY`、`TENCENT_ASR_REGION`、`TENCENT_ASR_ENGINE_MODEL_TYPE`。
+- 部署后用真实录音确认腾讯云 ASR 返回可编辑文本。
 
 ## 2. 手工验收路径
 
@@ -79,6 +83,30 @@
 ```
 
 失败时预期返回 `nextLog`，其 `ebbinghaus_step = 1`，`status = pending`。
+
+### asrTranscript
+
+调用：
+
+```json
+{
+  "fileId": "cloud://.../asr/audio.mp3",
+  "voiceFormat": "mp3"
+}
+```
+
+预期返回：
+
+```json
+{
+  "ok": true,
+  "data": {
+    "transcript": "用户复述文本",
+    "provider": "tencent",
+    "audioDuration": 0
+  }
+}
+```
 
 ## 4. 内容安全要求
 
