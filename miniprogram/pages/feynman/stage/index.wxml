@@ -29,6 +29,9 @@
       <text>条件转化</text>
       <text>第一步入口</text>
     </view>
+    <view class="asr-error" wx:if="{{asrErrorText}}">
+      <text>{{asrErrorText}}</text>
+    </view>
     <textarea class="transcript-input" value="{{transcript}}" maxlength="1200" auto-height bindinput="handleTranscriptInput"></textarea>
     <button class="submit-button" loading="{{isSubmitting}}" bindtap="handleSubmit">提交裁判</button>
   </view>

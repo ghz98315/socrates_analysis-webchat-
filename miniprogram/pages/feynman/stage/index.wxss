@@ -134,6 +134,17 @@ page {
   text-align: center;
 }
 
+.asr-error {
+  margin-top: 18rpx;
+  padding: 18rpx;
+  border: 1rpx solid #f1d2cd;
+  border-radius: 8rpx;
+  background: #fff5f2;
+  color: #8f3328;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
 .transcript-input {
   width: 100%;
   min-height: 180rpx;

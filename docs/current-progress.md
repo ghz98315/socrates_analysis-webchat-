@@ -241,3 +241,28 @@ cloudfunctions/generatePdf
 - 微信开发者工具中重新编译后进入裁剪页，确认 canvas 正常显示图片。
 - 真机拖动四角、旋转 90 度、裁剪上传、使用原图上传均可进入 OCR 确认页。
 - 用一张竖拍方向错误样例验证旋转后 OCR 是否改善。
+
+## 11. ASR 失败诊断增强
+
+更新时间：2026-05-16 01:00
+
+触发原因：真机联调中费曼复习录音转写失败，需要把失败点拆清楚，区分录音上传、云函数配置、腾讯 ASR、内容安全和空语音。
+
+已完成：
+
+- `cloudfunctions/asrTranscript/index.js` 增加分段日志：请求参数、客户端下载的音频大小、腾讯 ASR response、异常 code/requestId。
+- `cloudfunctions/asrTranscript/index.js` 将音频大小上限从 600KB 放宽到 5MB，避免部分设备 60 秒内录音被误判过大。
+- `cloudfunctions/asrTranscript/index.js` 修正错误分类，不再把所有带 `errCode` 的异常都归为内容安全。
+- `miniprogram/pages/feynman/stage/index.js` / `index.ts` 记录录音结束的 `duration`、`fileSize` 和上传成功的 `fileID`，并传给云函数。
+- 费曼页转写失败时会在编辑面板显示完整错误码，用户仍可手动输入后提交裁判。
+
+已验证：
+
+- `node --check cloudfunctions/asrTranscript/index.js`
+- `node --check miniprogram/pages/feynman/stage/index.js`
+
+下一步：
+
+1. 重新部署 `cloudfunctions/asrTranscript`。
+2. 重新编译小程序后真机录音。
+3. 若仍失败，查看页面错误框和云函数日志中的 `code` / `requestId` / `bytes`。

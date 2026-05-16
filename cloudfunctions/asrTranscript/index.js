@@ -8,7 +8,7 @@ cloud.init({
 });
 
 const AsrClient = tencentcloud.asr.v20190614.Client;
-const MAX_AUDIO_BYTES = 600 * 1024;
+const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 
 function requireEnv(name) {
   const value = process.env[name];
@@ -51,6 +51,7 @@ async function checkContent(content) {
       });
       return;
     }
+    error.code = "CONTENT_REJECTED";
     throw error;
   }
 }
@@ -73,6 +74,15 @@ exports.main = async (event) => {
       return failure("VALIDATION_ERROR", "缺少录音文件");
     }
 
+    console.log("asrTranscript request", {
+      fileId,
+      voiceFormat,
+      clientFileSize: event.fileSize || 0,
+      clientDuration: event.duration || 0,
+      region: process.env.TENCENT_ASR_REGION || "ap-guangzhou",
+      engine: process.env.TENCENT_ASR_ENGINE_MODEL_TYPE || "16k_zh"
+    });
+
     const audio = await cloud.downloadFile({ fileID: fileId });
     const buffer = audio && audio.fileContent;
     if (!buffer || buffer.length === 0) {
@@ -82,6 +92,11 @@ exports.main = async (event) => {
     if (buffer.length > MAX_AUDIO_BYTES) {
       return failure("VALIDATION_ERROR", "录音太长，请控制在 60 秒内");
     }
+
+    console.log("asrTranscript audio downloaded", {
+      bytes: buffer.length,
+      voiceFormat
+    });
 
     const client = createClient();
     const response = await client.SentenceRecognition({
@@ -100,6 +115,12 @@ exports.main = async (event) => {
       WordInfo: 0
     });
 
+    console.log("asrTranscript tencent response", {
+      requestId: response.RequestId,
+      audioDuration: response.AudioDuration || 0,
+      resultLength: String(response.Result || "").length
+    });
+
     const transcript = String(response.Result || "").trim();
     if (!transcript) {
       return failure("ASR_EMPTY", "没有识别到有效语音");
@@ -113,6 +134,15 @@ exports.main = async (event) => {
       audioDuration: response.AudioDuration || 0
     });
   } catch (error) {
+    console.error("asrTranscript error", {
+      code: error.code,
+      name: error.name,
+      message: error.message,
+      requestId: error.requestId,
+      errCode: error.errCode,
+      errMsg: error.errMsg
+    });
+
     if (error.code === "UNAUTHORIZED") {
       return failure("UNAUTHORIZED", "请先完成登录", error.message);
     }
@@ -121,7 +151,7 @@ exports.main = async (event) => {
       return failure("CONFIG_ERROR", "ASR 环境变量未配置", error.message);
     }
 
-    if (error.errCode || /risk|security|content/i.test(error.message || "")) {
+    if (error.code === "CONTENT_REJECTED" || /risk|security|content/i.test(error.message || "")) {
       return failure("CONTENT_REJECTED", "转写内容暂时不能展示，请重新录制或手动输入", {
         errCode: error.errCode,
         errMsg: error.errMsg || error.message
@@ -130,6 +160,7 @@ exports.main = async (event) => {
 
     return failure("SERVER_ERROR", "语音转写失败，请稍后重试", {
       code: error.code,
+      name: error.name,
       message: error.message,
       requestId: error.requestId
     });

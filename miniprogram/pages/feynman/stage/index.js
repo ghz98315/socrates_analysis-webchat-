@@ -9,6 +9,7 @@ Page({
     isSubmitting: false,
     showEditor: false,
     transcript: "",
+    asrErrorText: "",
     statusText: "屏幕只显示题目，请用自己的话讲出解题入口",
     judgeResult: null
   },
@@ -19,9 +20,10 @@ Page({
     this.setData({ question, reviewLog });
 
     recorder.onStop((res) => {
-      this.handleRecordStop(res.tempFilePath);
+      this.handleRecordStop(res);
     });
-    recorder.onError(() => {
+    recorder.onError((error) => {
+      console.error("recorder error", JSON.stringify(error));
       this.setData({ isRecording: false, statusText: "录音失败，请重试" });
     });
   },
@@ -32,6 +34,7 @@ Page({
       success: () => {
         this.setData({
           isRecording: true,
+          asrErrorText: "",
           statusText: "正在录音，讲清楚核心知识点和解题入口"
         });
         recorder.start({
@@ -60,12 +63,18 @@ Page({
     });
   },
 
-  handleRecordStop(tempFilePath) {
+  handleRecordStop(recordResult) {
+    const tempFilePath = recordResult && recordResult.tempFilePath;
     if (!tempFilePath) {
       this.openManualTranscript("录音文件无效，请手动输入复述文本");
       return;
     }
 
+    console.log("record stopped", JSON.stringify({
+      tempFilePath,
+      duration: recordResult.duration || 0,
+      fileSize: recordResult.fileSize || 0
+    }));
     this.setData({
       isTranscribing: true,
       statusText: "正在转写你的讲解"
@@ -75,7 +84,15 @@ Page({
       cloudPath: `asr/${Date.now()}-${Math.random().toString(36).slice(2)}.mp3`,
       filePath: tempFilePath,
       success: (res) => {
-        this.callAsr(res.fileID);
+        console.log("upload audio success", JSON.stringify({
+          fileID: res.fileID,
+          duration: recordResult.duration || 0,
+          fileSize: recordResult.fileSize || 0
+        }));
+        this.callAsr(res.fileID, {
+          duration: recordResult.duration || 0,
+          fileSize: recordResult.fileSize || 0
+        });
       },
       fail: (error) => {
         console.error("upload audio failed", JSON.stringify(error));
@@ -84,17 +101,19 @@ Page({
     });
   },
 
-  callAsr(fileId) {
+  callAsr(fileId, meta) {
     wx.cloud.callFunction({
       name: "asrTranscript",
       data: {
         fileId,
-        voiceFormat: "mp3"
+        voiceFormat: "mp3",
+        duration: meta && meta.duration ? meta.duration : 0,
+        fileSize: meta && meta.fileSize ? meta.fileSize : 0
       },
       success: (res) => {
         const result = res.result || {};
         if (!result.ok || !result.data || !result.data.transcript) {
-          const message = result.error && result.error.message ? result.error.message : "转写失败，请手动输入";
+          const message = this.formatAsrError(result);
           console.error("asrTranscript failed", JSON.stringify(result));
           this.openManualTranscript(message);
           return;
@@ -104,14 +123,24 @@ Page({
           isTranscribing: false,
           showEditor: true,
           transcript: result.data.transcript,
+          asrErrorText: "",
           statusText: "请先修正转写文本，再提交裁判"
         });
       },
       fail: (error) => {
         console.error("asrTranscript call failed", JSON.stringify(error));
-        this.openManualTranscript("转写失败，请手动输入复述文本");
+        this.openManualTranscript(`转写调用失败：${error.errMsg || "请手动输入"}`);
       }
     });
+  },
+
+  formatAsrError(result) {
+    const error = result && result.error ? result.error : {};
+    const code = error.code || "ASR_ERROR";
+    const detail = error.detail || {};
+    const requestId = detail.requestId ? ` requestId=${detail.requestId}` : "";
+    const message = error.message || "转写失败，请手动输入";
+    return `${message}（${code}${requestId}）`;
   },
 
   openManualTranscript(message) {
@@ -119,6 +148,7 @@ Page({
       isTranscribing: false,
       showEditor: true,
       transcript: this.data.transcript || "",
+      asrErrorText: message,
       statusText: "请手动输入或修正复述文本"
     });
     wx.showToast({ title: message, icon: "none" });
