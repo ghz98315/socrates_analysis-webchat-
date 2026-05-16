@@ -210,3 +210,34 @@ cloudfunctions/generatePdf
 1. 在微信开发者工具中部署 `cloudfunctions/asrTranscript`，选择“上传并部署：云端安装依赖”。
 2. 配置 `TENCENT_SECRET_ID`、`TENCENT_SECRET_KEY`、`TENCENT_ASR_REGION=ap-guangzhou`、`TENCENT_ASR_ENGINE_MODEL_TYPE=16k_zh`。
 3. 用真实错题进入费曼挑战，录音后确认转写文本可编辑，随后提交裁判并验证复习结果更新。
+
+## 10. 裁剪与旋转恢复切片
+
+更新时间：2026-05-16 00:30
+
+本次在录入链路恢复图片处理能力，目标是减少竖拍、横拍方向错误和整页识别带来的 OCR 误差。
+
+已完成：
+
+- `miniprogram/pages/intake/crop/index.js` 恢复运行态 canvas 裁剪页，不再只上传原图。
+- `miniprogram/pages/intake/crop/index.ts` 与运行态 JS 对齐，避免后续 TS 编译覆盖裁剪能力。
+- `miniprogram/pages/intake/crop/index.wxml` 增加裁剪画布、旋转 90 度、重置框选、使用原图和裁剪识别入口。
+- `miniprogram/pages/intake/crop/index.wxss` 补齐裁剪页布局样式。
+- 支持四角拖动框选题目区域，裁剪后上传裁剪图进入 OCR。
+- 支持每次 90 度旋转图片，裁剪输出会保留旋转后的方向。
+- “使用原图”兜底保留；如果用户已旋转，会上传旋转后的整图，而不是未旋转原图。
+
+当前判断：
+
+- 录入链路现在同时支持“旋转后整图识别”和“旋转后裁剪识别”。
+- 当前裁剪实现为矩形裁剪框，不做透视矫正；拍摄角度明显倾斜时仍建议重新拍摄或后续增加四点透视变换。
+
+已验证：
+
+- `node --check miniprogram/pages/intake/crop/index.js`
+
+待验证：
+
+- 微信开发者工具中重新编译后进入裁剪页，确认 canvas 正常显示图片。
+- 真机拖动四角、旋转 90 度、裁剪上传、使用原图上传均可进入 OCR 确认页。
+- 用一张竖拍方向错误样例验证旋转后 OCR 是否改善。

@@ -8,4 +8,6 @@ export interface CropDraft {
   originalPath: string;
   croppedPath: string;
   fileId: string;
+  rotation?: number;
+  isCropped?: boolean;
 }
