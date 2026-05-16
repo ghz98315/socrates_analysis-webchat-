@@ -175,3 +175,38 @@ cloudfunctions/generatePdf
 
 - 在微信开发者工具中预览苏格拉底页、诊断页、费曼页，确认小屏布局、按钮文案、textarea、底部操作区没有遮挡或溢出。
 - 部署新版 `aiSocratic` 与 `judgeFeynman` 后，用真实错题验证 AI 提示质量和裁判反馈是否明显优于旧版。
+
+## 9. ASR 恢复切片进展
+
+更新时间：2026-05-16 00:00
+
+本次从本地最新 checkpoint `72de1fe Normalize geometry OCR symbols` 继续。仓库当前没有配置 git remote，因此未执行远端拉取；本地工作树恢复时为干净状态。
+
+已完成：
+
+- `miniprogram/pages/feynman/stage/index.ts` 已与运行态 `index.js` 对齐，移除旧的 mock 转写逻辑。
+- TS 源文件现在同样会在录音结束后上传音频到云存储，调用 `asrTranscript`，成功后进入可编辑转写文本，失败时回退到手动输入。
+- TS 源文件同步保留真实复习记录校验逻辑：提交裁判后优先使用当前云端 `review.current`，缺失时调用 `createReviewLogs` 拉取/创建，再调用 `updateReviewResult`。
+
+当前判断：
+
+- 真实 ASR 的本地代码链路已避免被 TS 重新编译覆盖。
+- 仍需要在微信开发者工具里部署 `cloudfunctions/asrTranscript` 并配置腾讯云 ASR 环境变量后，才能完成真实录音端到端验证。
+
+已验证：
+
+- `node --check miniprogram/pages/feynman/stage/index.js`
+- `node --check cloudfunctions/asrTranscript/index.js`
+- `Get-Content -Encoding UTF8 cloudfunctions/asrTranscript/config.json | ConvertFrom-Json`
+
+未完成验证：
+
+- 本机 PATH 中没有 `tsc`，未执行独立 TypeScript 编译。
+- 未在微信开发者工具中重新编译 TS 并预览小程序。
+- 未部署 `asrTranscript`，未跑真实录音转写。
+
+下一步：
+
+1. 在微信开发者工具中部署 `cloudfunctions/asrTranscript`，选择“上传并部署：云端安装依赖”。
+2. 配置 `TENCENT_SECRET_ID`、`TENCENT_SECRET_KEY`、`TENCENT_ASR_REGION=ap-guangzhou`、`TENCENT_ASR_ENGINE_MODEL_TYPE=16k_zh`。
+3. 用真实错题进入费曼挑战，录音后确认转写文本可编辑，随后提交裁判并验证复习结果更新。
