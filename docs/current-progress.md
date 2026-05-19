@@ -266,3 +266,37 @@ cloudfunctions/generatePdf
 1. 重新部署 `cloudfunctions/asrTranscript`。
 2. 重新编译小程序后真机录音。
 3. 若仍失败，查看页面错误框和云函数日志中的 `code` / `requestId` / `bytes`。
+
+## 12. ASR 鉴权失败定位
+
+更新时间：2026-05-19 10:10
+
+真机测试日志已定位 ASR 失败点：
+
+```text
+code: AuthFailure.SignatureFailure
+message: The provided credentials could not be validated. Please check your signature is correct.
+requestId: 7e8be012-53a5-4d77-9ebd-4dd11b2d1329
+```
+
+当前判断：
+
+- 录音端正常：真机录音生成 `mp3`，时长约 3.8 秒，大小 22637 bytes。
+- 云存储上传正常：云函数收到 fileId，且 `cloud.downloadFile` 成功下载音频。
+- 失败发生在腾讯云 ASR SDK 鉴权阶段，不是音频格式或内容安全问题。
+- 云函数环境变量中的 `TENCENT_SECRET_ID` / `TENCENT_SECRET_KEY` 当前无法通过腾讯云签名校验。
+- 日志显示 region 曾配置为 `ap_guangzhou`，代码已增加容错，会自动归一化为 `ap-guangzhou`。
+
+已完成：
+
+- `cloudfunctions/asrTranscript/index.js` 增加 region 归一化，把下划线 region 自动转为腾讯云要求的连字符格式。
+- `cloudfunctions/asrTranscript/index.js` 将 `AuthFailure.*` 归类为 `CONFIG_ERROR`，页面不再只显示泛化的 `SERVER_ERROR`。
+- 费曼页错误展示补充云函数 `detail.code` / `detail.message`，便于真机直接定位。
+
+需要云端处理：
+
+1. 重新确认 `TENCENT_SECRET_ID` 是腾讯云 API 密钥的 SecretId，不是微信云开发环境 ID 或 AppID。
+2. 重新确认 `TENCENT_SECRET_KEY` 没有复制空格、换行、中文标点或过期旧值。
+3. 确认该密钥所属腾讯云账号已开通语音识别 ASR，并有调用权限。
+4. 建议轮换一组新的 SecretId / SecretKey 后重新配置到 `asrTranscript` 环境变量。
+5. 重新部署 `cloudfunctions/asrTranscript` 后再次真机录音验证。

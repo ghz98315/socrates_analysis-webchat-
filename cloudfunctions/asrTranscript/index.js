@@ -21,12 +21,13 @@ function requireEnv(name) {
 }
 
 function createClient() {
+  const region = normalizeRegion(process.env.TENCENT_ASR_REGION || "ap-guangzhou");
   return new AsrClient({
     credential: {
       secretId: requireEnv("TENCENT_SECRET_ID"),
       secretKey: requireEnv("TENCENT_SECRET_KEY")
     },
-    region: process.env.TENCENT_ASR_REGION || "ap-guangzhou",
+    region,
     profile: {
       httpProfile: {
         endpoint: "asr.tencentcloudapi.com",
@@ -34,6 +35,10 @@ function createClient() {
       }
     }
   });
+}
+
+function normalizeRegion(region) {
+  return String(region || "ap-guangzhou").trim().replace(/_/g, "-");
 }
 
 async function checkContent(content) {
@@ -64,6 +69,18 @@ function normalizeFormat(format) {
   return "mp3";
 }
 
+function getTencentErrorCode(error) {
+  return error.code || error.name || error.Code || "";
+}
+
+function getTencentRequestId(error) {
+  return error.requestId || error.RequestId || "";
+}
+
+function isTencentAuthError(error) {
+  return /^AuthFailure/i.test(getTencentErrorCode(error)) || /credentials|signature/i.test(error.message || "");
+}
+
 exports.main = async (event) => {
   try {
     requireOpenId(cloud);
@@ -79,7 +96,7 @@ exports.main = async (event) => {
       voiceFormat,
       clientFileSize: event.fileSize || 0,
       clientDuration: event.duration || 0,
-      region: process.env.TENCENT_ASR_REGION || "ap-guangzhou",
+      region: normalizeRegion(process.env.TENCENT_ASR_REGION || "ap-guangzhou"),
       engine: process.env.TENCENT_ASR_ENGINE_MODEL_TYPE || "16k_zh"
     });
 
@@ -135,10 +152,10 @@ exports.main = async (event) => {
     });
   } catch (error) {
     console.error("asrTranscript error", {
-      code: error.code,
+      code: getTencentErrorCode(error),
       name: error.name,
       message: error.message,
-      requestId: error.requestId,
+      requestId: getTencentRequestId(error),
       errCode: error.errCode,
       errMsg: error.errMsg
     });
@@ -151,6 +168,15 @@ exports.main = async (event) => {
       return failure("CONFIG_ERROR", "ASR 环境变量未配置", error.message);
     }
 
+    if (isTencentAuthError(error)) {
+      return failure("CONFIG_ERROR", "腾讯云 ASR 密钥校验失败，请检查 SecretId、SecretKey 和授权状态", {
+        code: getTencentErrorCode(error),
+        name: error.name,
+        message: error.message,
+        requestId: getTencentRequestId(error)
+      });
+    }
+
     if (error.code === "CONTENT_REJECTED" || /risk|security|content/i.test(error.message || "")) {
       return failure("CONTENT_REJECTED", "转写内容暂时不能展示，请重新录制或手动输入", {
         errCode: error.errCode,
@@ -159,10 +185,12 @@ exports.main = async (event) => {
     }
 
     return failure("SERVER_ERROR", "语音转写失败，请稍后重试", {
-      code: error.code,
+      code: getTencentErrorCode(error),
       name: error.name,
       message: error.message,
-      requestId: error.requestId
+      requestId: getTencentRequestId(error),
+      errCode: error.errCode,
+      errMsg: error.errMsg
     });
   }
 };

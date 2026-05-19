@@ -138,9 +138,12 @@ Page({
     const error = result && result.error ? result.error : {};
     const code = error.code || "ASR_ERROR";
     const detail = error.detail || {};
+    const detailCode = detail.code || detail.name || detail.errCode || "";
+    const detailMessage = detail.message || detail.errMsg || "";
     const requestId = detail.requestId ? ` requestId=${detail.requestId}` : "";
+    const reason = detailCode || detailMessage ? `：${[detailCode, detailMessage].filter(Boolean).join(" ")}` : "";
     const message = error.message || "转写失败，请手动输入";
-    return `${message}（${code}${requestId}）`;
+    return `${message}（${code}${requestId}）${reason}`;
   },
 
   openManualTranscript(message) {
