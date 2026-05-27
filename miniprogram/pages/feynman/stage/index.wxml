@@ -12,6 +12,7 @@
 
   <view class="question-panel">
     <text class="question-label">只看题目复述</text>
+    <image wx:if="{{question.figure_image_url || question.image_url}}" class="question-image" src="{{question.figure_image_url || question.image_url}}" mode="aspectFit"></image>
     <text class="question-text">{{question.ocr_content}}</text>
   </view>
 

@@ -10,27 +10,38 @@ interface ImageLayout {
 }
 
 const hitRadius = 28;
+const minCropSize = 40;
+const cropDraftKey = "intake.cropDraft";
+type CropEdge = "left" | "right" | "top" | "bottom";
+type CropMode = "question" | "figure";
 
 Page({
   data: {
     isProcessing: false,
     imagePath: "",
-    rotation: 0
+    rotation: 0,
+    mode: "question" as CropMode,
+    questionId: ""
   },
 
   imagePath: "",
+  cropMode: "question" as CropMode,
+  questionId: "",
   canvas: null as WechatMiniprogram.Canvas | null,
   ctx: null as WechatMiniprogram.CanvasRenderingContext.CanvasRenderingContext2D | null,
   image: null as WechatMiniprogram.CanvasImage | null,
+  dpr: 1,
   canvasWidth: 0,
   canvasHeight: 0,
   canvasRect: null as { left: number; top: number } | null,
   imageLayout: null as ImageLayout | null,
   points: [] as CropPoint[],
-  activePointId: "" as CropPoint["id"] | "",
+  activeEdgeId: "" as CropEdge | "",
 
   onLoad(query: Record<string, string>) {
     this.imagePath = decodeURIComponent(query.path || "");
+    this.cropMode = query.mode === "figure" ? "figure" : "question";
+    this.questionId = String(query.questionId || "");
     if (!this.imagePath) {
       wx.showToast({
         title: "图片路径无效",
@@ -40,7 +51,7 @@ Page({
       return;
     }
 
-    this.setData({ imagePath: this.imagePath });
+    this.setData({ imagePath: this.imagePath, mode: this.cropMode, questionId: this.questionId });
     this.initCanvas();
   },
 
@@ -60,6 +71,7 @@ Page({
         }
 
         const dpr = wx.getSystemInfoSync().pixelRatio || 1;
+        this.dpr = dpr;
         this.canvasWidth = nodeInfo.width || 347;
         this.canvasHeight = nodeInfo.height || 450;
         this.canvasRect = {
@@ -129,13 +141,112 @@ Page({
     }
 
     const inset = Math.min(22, layout.width * 0.08, layout.height * 0.08);
-    this.points = [
-      { id: "lt", x: layout.x + inset, y: layout.y + inset },
-      { id: "rt", x: layout.x + layout.width - inset, y: layout.y + inset },
-      { id: "rb", x: layout.x + layout.width - inset, y: layout.y + layout.height - inset },
-      { id: "lb", x: layout.x + inset, y: layout.y + layout.height - inset }
-    ];
+    const autoRect = null;
+    if (autoRect) {
+      this.setPointsFromRect(autoRect);
+    } else {
+      this.points = [
+        { id: "lt", x: layout.x + inset, y: layout.y + inset },
+        { id: "rt", x: layout.x + layout.width - inset, y: layout.y + inset },
+        { id: "rb", x: layout.x + layout.width - inset, y: layout.y + layout.height - inset },
+        { id: "lb", x: layout.x + inset, y: layout.y + layout.height - inset }
+      ];
+    }
     this.draw();
+  },
+
+  detectFigureRect(layout: ImageLayout): { x: number; y: number; width: number; height: number } | null {
+    const ctx = this.ctx;
+    const image = this.image;
+    if (!ctx || !image || !layout || this.data.rotation !== 0) {
+      return null;
+    }
+
+    ctx.save();
+    this.drawCleanImage();
+    try {
+      const dpr = this.dpr || 1;
+      const sampleX = Math.max(0, Math.round(layout.x * dpr));
+      const sampleY = Math.max(0, Math.round(layout.y * dpr));
+      const sampleWidth = Math.max(1, Math.round(layout.width * dpr));
+      const sampleHeight = Math.max(1, Math.round(layout.height * dpr));
+      const imageData = ctx.getImageData(sampleX, sampleY, sampleWidth, sampleHeight);
+      const data = imageData.data;
+      const cell = Math.max(6, Math.round(Math.min(sampleWidth, sampleHeight) / 72));
+      const cols = Math.ceil(sampleWidth / cell);
+      const rows = Math.ceil(sampleHeight / cell);
+      const scored: Array<{ col: number; row: number; score: number }> = [];
+
+      for (let row = 0; row < rows; row += 1) {
+        for (let col = 0; col < cols; col += 1) {
+          let ink = 0;
+          let total = 0;
+          const startX = col * cell;
+          const startY = row * cell;
+          const endX = Math.min(sampleWidth, startX + cell);
+          const endY = Math.min(sampleHeight, startY + cell);
+          for (let y = startY; y < endY; y += 1) {
+            for (let x = startX; x < endX; x += 1) {
+              const index = (y * sampleWidth + x) * 4;
+              const gray = data[index] * 0.299 + data[index + 1] * 0.587 + data[index + 2] * 0.114;
+              if (gray < 168) {
+                ink += 1;
+              }
+              total += 1;
+            }
+          }
+          const density = total ? ink / total : 0;
+          if (density > 0.06) {
+            const xWeight = col > cols * 0.45 ? 1.25 : 0.82;
+            const yWeight = row > rows * 0.32 ? 1.15 : 0.9;
+            scored.push({
+              col,
+              row,
+              score: density * xWeight * yWeight
+            });
+          }
+        }
+      }
+
+      scored.sort((a, b) => b.score - a.score);
+      const selected = scored.slice(0, Math.max(12, Math.round(scored.length * 0.28)));
+      if (selected.length < 6) {
+        return null;
+      }
+
+      let minCol = cols;
+      let minRow = rows;
+      let maxCol = 0;
+      let maxRow = 0;
+      selected.forEach((item) => {
+        minCol = Math.min(minCol, item.col);
+        minRow = Math.min(minRow, item.row);
+        maxCol = Math.max(maxCol, item.col);
+        maxRow = Math.max(maxRow, item.row);
+      });
+
+      const padding = Math.max(10, cell * 2);
+      const left = Math.max(0, minCol * cell - padding) / dpr;
+      const top = Math.max(0, minRow * cell - padding) / dpr;
+      const right = Math.min(sampleWidth, (maxCol + 1) * cell + padding) / dpr;
+      const bottom = Math.min(sampleHeight, (maxRow + 1) * cell + padding) / dpr;
+      const rect = {
+        x: layout.x + left,
+        y: layout.y + top,
+        width: right - left,
+        height: bottom - top
+      };
+
+      if (rect.width < minCropSize * 1.5 || rect.height < minCropSize * 1.2 || rect.width > layout.width * 0.88 || rect.height > layout.height * 0.88) {
+        return null;
+      }
+      return rect;
+    } catch (error) {
+      console.warn("detect figure rect skipped", JSON.stringify(error));
+      return null;
+    } finally {
+      ctx.restore();
+    }
   },
 
   draw() {
@@ -194,39 +305,38 @@ Page({
       return;
     }
 
+    const rect = this.getCropRect();
+
     ctx.save();
     ctx.beginPath();
-    points.forEach((point, index) => {
-      if (index === 0) {
-        ctx.moveTo(point.x, point.y);
-      } else {
-        ctx.lineTo(point.x, point.y);
-      }
-    });
-    ctx.closePath();
+    ctx.rect(rect.x, rect.y, rect.width, rect.height);
     ctx.clip();
     this.drawRotatedImage(ctx, this.image, this.imageLayout);
     ctx.restore();
 
-    ctx.beginPath();
-    points.forEach((point, index) => {
-      if (index === 0) {
-        ctx.moveTo(point.x, point.y);
-      } else {
-        ctx.lineTo(point.x, point.y);
-      }
-    });
-    ctx.closePath();
     ctx.lineWidth = 2;
     ctx.strokeStyle = "#E3F9E5";
-    ctx.stroke();
+    ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
 
-    points.forEach((point) => {
+    this.drawEdgeHandles(ctx, rect);
+  },
+
+  drawEdgeHandles(ctx: WechatMiniprogram.CanvasRenderingContext.CanvasRenderingContext2D, rect: { x: number; y: number; width: number; height: number }) {
+    const handleLength = 46;
+    const handleThickness = 8;
+    const handles = [
+      { x: rect.x + rect.width / 2 - handleLength / 2, y: rect.y - handleThickness / 2, width: handleLength, height: handleThickness },
+      { x: rect.x + rect.width / 2 - handleLength / 2, y: rect.y + rect.height - handleThickness / 2, width: handleLength, height: handleThickness },
+      { x: rect.x - handleThickness / 2, y: rect.y + rect.height / 2 - handleLength / 2, width: handleThickness, height: handleLength },
+      { x: rect.x + rect.width - handleThickness / 2, y: rect.y + rect.height / 2 - handleLength / 2, width: handleThickness, height: handleLength }
+    ];
+
+    handles.forEach((handle) => {
       ctx.beginPath();
-      ctx.arc(point.x, point.y, 9, 0, Math.PI * 2);
+      ctx.rect(handle.x, handle.y, handle.width, handle.height);
       ctx.fillStyle = "#E3F9E5";
       ctx.fill();
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.5;
       ctx.strokeStyle = "#196B3A";
       ctx.stroke();
     });
@@ -239,12 +349,11 @@ Page({
     }
 
     const position = this.getTouchPosition(touch);
-    const point = this.findNearestPoint(position.x, position.y);
-    this.activePointId = point?.id || "";
+    this.activeEdgeId = this.findNearestEdge(position.x, position.y);
   },
 
   handleTouchMove(event: WechatMiniprogram.TouchEvent) {
-    if (!this.activePointId || !this.imageLayout) {
+    if (!this.activeEdgeId || !this.imageLayout) {
       return;
     }
 
@@ -255,17 +364,30 @@ Page({
 
     const position = this.getTouchPosition(touch);
     const layout = this.imageLayout;
+    const rect = this.getCropRect();
+    let left = rect.x;
+    let top = rect.y;
+    let right = rect.x + rect.width;
+    let bottom = rect.y + rect.height;
     const x = Math.max(layout.x, Math.min(layout.x + layout.width, position.x));
     const y = Math.max(layout.y, Math.min(layout.y + layout.height, position.y));
 
-    this.points = this.points.map((point) => (
-      point.id === this.activePointId ? { ...point, x, y } : point
-    ));
+    if (this.activeEdgeId === "left") {
+      left = Math.min(x, right - minCropSize);
+    } else if (this.activeEdgeId === "right") {
+      right = Math.max(x, left + minCropSize);
+    } else if (this.activeEdgeId === "top") {
+      top = Math.min(y, bottom - minCropSize);
+    } else if (this.activeEdgeId === "bottom") {
+      bottom = Math.max(y, top + minCropSize);
+    }
+
+    this.setPointsFromRect({ x: left, y: top, width: right - left, height: bottom - top });
     this.draw();
   },
 
   handleTouchEnd() {
-    this.activePointId = "";
+    this.activeEdgeId = "";
   },
 
   getTouchPosition(touch: WechatMiniprogram.Touch): { x: number; y: number } {
@@ -283,17 +405,18 @@ Page({
     };
   },
 
-  findNearestPoint(x: number, y: number): CropPoint | null {
-    let nearest: CropPoint | null = null;
-    let distance = Number.MAX_SAFE_INTEGER;
-    this.points.forEach((point) => {
-      const current = Math.hypot(point.x - x, point.y - y);
-      if (current < distance) {
-        nearest = point;
-        distance = current;
-      }
-    });
-    return distance <= hitRadius ? nearest : null;
+  findNearestEdge(x: number, y: number): CropEdge | "" {
+    const rect = this.getCropRect();
+    const edges: Array<{ id: CropEdge; distance: number; inRange: boolean }> = [
+      { id: "left", distance: Math.abs(x - rect.x), inRange: y >= rect.y - hitRadius && y <= rect.y + rect.height + hitRadius },
+      { id: "right", distance: Math.abs(x - (rect.x + rect.width)), inRange: y >= rect.y - hitRadius && y <= rect.y + rect.height + hitRadius },
+      { id: "top", distance: Math.abs(y - rect.y), inRange: x >= rect.x - hitRadius && x <= rect.x + rect.width + hitRadius },
+      { id: "bottom", distance: Math.abs(y - (rect.y + rect.height)), inRange: x >= rect.x - hitRadius && x <= rect.x + rect.width + hitRadius }
+    ]
+      .filter((edge) => edge.inRange && edge.distance <= hitRadius)
+      .sort((a, b) => a.distance - b.distance);
+
+    return edges[0]?.id || "";
   },
 
   handleRotate() {
@@ -372,6 +495,95 @@ Page({
       });
   },
 
+  cleanFigureBackground(rect: { x: number; y: number; width: number; height: number }) {
+    const ctx = this.ctx;
+    if (!ctx) {
+      return;
+    }
+
+    const dpr = this.dpr || 1;
+    const x = Math.max(0, Math.round(rect.x * dpr));
+    const y = Math.max(0, Math.round(rect.y * dpr));
+    const canvasPixelWidth = this.canvas ? this.canvas.width : Math.round(this.canvasWidth * dpr);
+    const canvasPixelHeight = this.canvas ? this.canvas.height : Math.round(this.canvasHeight * dpr);
+    const width = Math.max(1, Math.min(canvasPixelWidth - x, Math.round(rect.width * dpr)));
+    const height = Math.max(1, Math.min(canvasPixelHeight - y, Math.round(rect.height * dpr)));
+
+    try {
+      const imageData = ctx.getImageData(x, y, width, height);
+      const data = imageData.data;
+      const luminance = new Uint8Array(width * height);
+      const blockSize = Math.max(18, Math.round(Math.min(width, height) / 10));
+      const blockCols = Math.ceil(width / blockSize);
+      const blockRows = Math.ceil(height / blockSize);
+      const backgrounds = new Uint8Array(blockCols * blockRows);
+
+      for (let index = 0, pixel = 0; index < data.length; index += 4, pixel += 1) {
+        luminance[pixel] = Math.round(data[index] * 0.299 + data[index + 1] * 0.587 + data[index + 2] * 0.114);
+      }
+
+      for (let blockY = 0; blockY < blockRows; blockY += 1) {
+        for (let blockX = 0; blockX < blockCols; blockX += 1) {
+          const samples: number[] = [];
+          const startX = blockX * blockSize;
+          const startY = blockY * blockSize;
+          const endX = Math.min(width, startX + blockSize);
+          const endY = Math.min(height, startY + blockSize);
+          for (let yy = startY; yy < endY; yy += 1) {
+            for (let xx = startX; xx < endX; xx += 1) {
+              const value = luminance[yy * width + xx];
+              if (value > 95) {
+                samples.push(value);
+              }
+            }
+          }
+          if (samples.length) {
+            samples.sort((a, b) => a - b);
+            const percentileIndex = Math.min(samples.length - 1, Math.floor(samples.length * 0.82));
+            backgrounds[blockY * blockCols + blockX] = Math.max(218, samples[percentileIndex]);
+          } else {
+            backgrounds[blockY * blockCols + blockX] = 242;
+          }
+        }
+      }
+
+      for (let index = 0, pixel = 0; index < data.length; index += 4, pixel += 1) {
+        const red = data[index];
+        const green = data[index + 1];
+        const blue = data[index + 2];
+        const px = pixel % width;
+        const py = Math.floor(pixel / width);
+        const blockX = Math.min(blockCols - 1, Math.floor(px / blockSize));
+        const blockY = Math.min(blockRows - 1, Math.floor(py / blockSize));
+        const background = Math.max(218, backgrounds[blockY * blockCols + blockX] || 242);
+        const gray = luminance[pixel];
+        const max = Math.max(red, green, blue);
+        const min = Math.min(red, green, blue);
+        const chroma = max - min;
+        const inkScore = background - gray;
+
+        if (gray > background - 18 || gray > 232) {
+          data[index] = 255;
+          data[index + 1] = 255;
+          data[index + 2] = 255;
+        } else if (inkScore > 28 || gray < 155 || chroma > 42) {
+          const factor = gray < 110 ? 0.72 : 0.84;
+          data[index] = Math.max(0, Math.round(red * factor));
+          data[index + 1] = Math.max(0, Math.round(green * factor));
+          data[index + 2] = Math.max(0, Math.round(blue * factor));
+        } else {
+          const blend = 0.84;
+          data[index] = Math.min(255, Math.round(red * (1 - blend) + 255 * blend));
+          data[index + 1] = Math.min(255, Math.round(green * (1 - blend) + 255 * blend));
+          data[index + 2] = Math.min(255, Math.round(blue * (1 - blend) + 255 * blend));
+        }
+      }
+      ctx.putImageData(imageData, x, y);
+    } catch (error) {
+      console.warn("clean figure background skipped", JSON.stringify(error));
+    }
+  },
+
   getCropRect() {
     const xs = this.points.map((point) => point.x);
     const ys = this.points.map((point) => point.y);
@@ -380,6 +592,15 @@ Page({
     const width = Math.max(...xs) - x;
     const height = Math.max(...ys) - y;
     return { x, y, width, height };
+  },
+
+  setPointsFromRect(rect: { x: number; y: number; width: number; height: number }) {
+    this.points = [
+      { id: "lt", x: rect.x, y: rect.y },
+      { id: "rt", x: rect.x + rect.width, y: rect.y },
+      { id: "rb", x: rect.x + rect.width, y: rect.y + rect.height },
+      { id: "lb", x: rect.x, y: rect.y + rect.height }
+    ];
   },
 
   getFullImageRect() {
@@ -430,7 +651,21 @@ Page({
     this.setData({ isProcessing: true });
     return this.uploadImage(croppedPath)
       .then((fileId) => {
-        wx.setStorageSync("intake.cropDraft", {
+        if (this.cropMode === "figure") {
+          if (this.questionId) {
+            return this.updateQuestionFigure(fileId, croppedPath);
+          }
+          const draft = wx.getStorageSync(cropDraftKey) || {};
+          wx.setStorageSync(cropDraftKey, {
+            ...draft,
+            figureImagePath: croppedPath,
+            figureImageUrl: fileId
+          });
+          wx.navigateBack();
+          return;
+        }
+
+        wx.setStorageSync(cropDraftKey, {
           originalPath,
           croppedPath,
           fileId,
@@ -462,5 +697,46 @@ Page({
       cloudPath,
       filePath
     }).then((res) => res.fileID);
+  },
+
+  updateQuestionFigure(fileId: string, croppedPath: string): Promise<void> {
+    return new Promise((resolve) => {
+      wx.cloud.callFunction({
+        name: "updateQuestionFigure",
+        data: {
+          questionId: this.questionId,
+          figure_image_url: fileId
+        },
+        success: (res) => {
+          const result = res.result || {};
+          if (!result.ok) {
+            const message = result.error && result.error.message ? result.error.message : "图形保存失败";
+            wx.showToast({ title: message, icon: "none" });
+            console.error("updateQuestionFigure failed", JSON.stringify(result));
+            resolve();
+            return;
+          }
+
+          const pages = getCurrentPages();
+          const previousPage = pages && pages.length > 1 ? pages[pages.length - 2] : null;
+          if (previousPage && typeof previousPage.handleFigureUpdated === "function") {
+            previousPage.handleFigureUpdated({
+              questionId: this.questionId,
+              figureImageUrl: fileId,
+              figureImagePath: croppedPath
+            });
+          }
+
+          wx.showToast({ title: "图形已保存", icon: "success" });
+          wx.navigateBack();
+          resolve();
+        },
+        fail: (error) => {
+          wx.showToast({ title: "图形保存失败", icon: "none" });
+          console.error("updateQuestionFigure call failed", JSON.stringify(error));
+          resolve();
+        }
+      });
+    });
   }
 });

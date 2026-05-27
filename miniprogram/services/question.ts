@@ -44,6 +44,7 @@ export async function uploadQuestion(payload: UploadQuestionPayload): Promise<Qu
     _id: `mock-question-${Date.now()}`,
     openid: "demo-openid",
     image_url: payload.image_url,
+    figure_image_url: payload.figure_image_url,
     ocr_content: payload.ocr_content,
     question_type: payload.question_type,
     subject: payload.subject,

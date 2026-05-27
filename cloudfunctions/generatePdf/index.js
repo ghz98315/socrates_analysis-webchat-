@@ -210,22 +210,76 @@ function pngToRgbImage(buffer) {
 }
 
 function buildImageXObject(image, objectNumber) {
-  return `${objectNumber} 0 obj << /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace ${image.colorSpace} /BitsPerComponent 8 /Filter ${image.filter} /Length ${image.buffer.length} >> stream\n${image.buffer.toString("latin1")}\nendstream endobj`;
+  const hex = `${image.buffer.toString("hex").toUpperCase()}>`;
+  return `${objectNumber} 0 obj << /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace ${image.colorSpace} /BitsPerComponent 8 /Filter [/ASCIIHexDecode ${image.filter}] /Length ${hex.length} >> stream\n${hex}\nendstream endobj`;
+}
+
+function normalizeMathDisplayText(input) {
+  return String(input || "")
+    .replace(/\^\s*\{\s*2\s*\}/g, "²")
+    .replace(/\^\s*2\b/g, "²")
+    .replace(/\\?sup\s*\{\s*2\s*\}/gi, "²")
+    .replace(/\\?square\b/gi, "²")
+    .replace(/([0-9])\s*(cm|dm|mm|km|m)\s*2\b/gi, "$1$2²")
+    .replace(/\b(cm|dm|mm|km|m)\s*2\b/gi, "$1²")
+    .replace(/\b([a-z])\s*2\b/g, "$1²")
+    .replace(/\b([A-Z]{2})\s*2\b/g, "$1²")
+    .replace(/\s*²/g, "²")
+    .replace(/(直线|线段|射线|边|弦|弧|对角线|连接|连结|作|过|交|垂直于|平行于)\s*([A-Z])\s+([A-Z])\b/g, "$1$2$3")
+    .replace(/(角|∠|三角形|△)\s*([A-Z])\s+([A-Z])\s+([A-Z])\b/g, "$1$2$3$4")
+    .replace(/\\?parallelogram\b/gi, "▱")
+    .replace(/平行\s*四边形/g, "平行四边形")
+    .replace(/(平行四边形|▱)\s*([A-Z])\s+([A-Z])\s+([A-Z])\s+([A-Z])\b/g, "$1$2$3$4$5")
+    .replace(/平行四边形\s*([A-Z]{4})/g, "平行四边形$1")
+    .replace(/▱\s*([A-Z]{4})/g, "▱$1")
+    .replace(/\b([A-Z])\s+([A-Z])\s+([A-Z])(?=\s*(?:中|内|外|上|的|为|是|,|，|。|；|;|:|：))/g, "$1$2$3")
+    .replace(/\b([A-Z])\s+([A-Z])(?=\s*(?:边|上|中|长|为|=|≠|⊥|∥|,|，|。|；|;|:|：))/g, "$1$2");
+}
+
+function buildImagePlacement({ image, maxWidth, maxHeight }) {
+  const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
+  const width = Math.max(1, Math.round(image.width * scale));
+  const height = Math.max(1, Math.round(image.height * scale));
+
+  return {
+    width,
+    height
+  };
+}
+
+function createTextOp(text, x, y, fontSize = 10) {
+  return `BT /F1 ${fontSize} Tf 1 0 0 1 ${x} ${y} Tm <${toUtf16BeHex(text)}> Tj ET`;
+}
+
+function getQuestionFigureFileId(question) {
+  return String(question.figure_image_url || question.figureImageUrl || question.figure_file_id || "").trim();
+}
+
+function getQuestionFigureMode(question) {
+  return getQuestionFigureFileId(question) ? "figure-image" : "no-figure-image";
 }
 
 async function loadQuestionImages(questions) {
   const images = [];
   for (const question of questions) {
-    if (!question.image_url) {
-      images.push(null);
+    const fileId = getQuestionFigureFileId(question);
+    if (!fileId) {
+      images.push({
+        image: null,
+        error: "NO_IMAGE_URL"
+      });
       continue;
     }
 
     try {
-      const result = await cloud.downloadFile({ fileID: question.image_url });
-      const buffer = result && result.fileContent;
+      const result = await cloud.downloadFile({ fileID: fileId });
+      const fileContent = result && result.fileContent;
+      const buffer = Buffer.isBuffer(fileContent) ? fileContent : fileContent ? Buffer.from(fileContent) : null;
       if (!buffer || buffer.length < 16) {
-        images.push(null);
+        images.push({
+          image: null,
+          error: "EMPTY_IMAGE_FILE"
+        });
         continue;
       }
 
@@ -247,20 +301,29 @@ async function loadQuestionImages(questions) {
 
       console.log("PDF question image probe", {
         questionId: question._id,
-        fileId: question.image_url,
+        fileId,
+        source: getQuestionFigureMode(question),
         bytes: buffer.length,
         embedded: Boolean(image),
         width: image && image.width,
         height: image && image.height
       });
 
-      images.push(image);
+      images.push({
+        image,
+        error: image ? "" : "UNSUPPORTED_IMAGE_FORMAT"
+      });
     } catch (error) {
       console.warn("question image skipped in PDF", {
         questionId: question._id,
+        fileId,
+        source: getQuestionFigureMode(question),
         message: error.message
       });
-      images.push(null);
+      images.push({
+        image: null,
+        error: error.message || "IMAGE_DOWNLOAD_FAILED"
+      });
     }
   }
   return images;
@@ -284,31 +347,31 @@ function buildPdfBuffer({ title, pages }) {
     const xObjectEntries = [];
 
     const contentLines = [
-      "BT",
-      "/F1 18 Tf 50 790 Td",
-      `<${toUtf16BeHex(pageIndex === 0 ? title : `${title} (${pageIndex + 1})`)}> Tj`
+      createTextOp(pageIndex === 0 ? title : `${title} (${pageIndex + 1})`, 50, 790, 18)
     ];
-    let cursorY = 762;
-    page.lines.forEach((line) => {
-      contentLines.push(`0 -22 Td /F1 10 Tf <${toUtf16BeHex(line)}> Tj`);
-      cursorY -= 22;
-    });
-    contentLines.push("ET");
 
-    if (page.image) {
-      const imageObjectNumber = nextObjectNumber;
-      nextObjectNumber += 1;
-      const imageName = `Im${pageIndex + 1}`;
-      const maxWidth = 500;
-      const maxHeight = 230;
-      const scale = Math.min(maxWidth / page.image.width, maxHeight / page.image.height, 1);
-      const width = Math.max(1, Math.round(page.image.width * scale));
-      const height = Math.max(1, Math.round(page.image.height * scale));
-      const y = Math.max(70, cursorY - height - 18);
-      xObjectEntries.push(`/${imageName} ${imageObjectNumber} 0 R`);
-      contentLines.push(`q ${width} 0 0 ${height} 50 ${y} cm /${imageName} Do Q`);
-      imageObjects.push(buildImageXObject(page.image, imageObjectNumber));
-    }
+    page.blocks.forEach((block) => {
+      let y = block.y;
+      block.lines.forEach((line) => {
+        contentLines.push(createTextOp(line, 50, y, 10));
+        y -= 14;
+      });
+
+      if (block.image) {
+        const imageObjectNumber = nextObjectNumber;
+        nextObjectNumber += 1;
+        const imageName = `Im${pageIndex + 1}_${xObjectEntries.length + 1}`;
+        const placement = block.imagePlacement || buildImagePlacement({
+          image: block.image,
+          maxWidth: block.imageMaxWidth || 500,
+          maxHeight: block.imageMaxHeight || 180
+        });
+        const imageY = block.imageY;
+        xObjectEntries.push(`/${imageName} ${imageObjectNumber} 0 R`);
+        contentLines.push(`q ${placement.width} 0 0 ${placement.height} ${block.imageX || 50} ${imageY} cm /${imageName} Do Q`);
+        imageObjects.push(buildImageXObject(block.image, imageObjectNumber));
+      }
+    });
 
     const stream = contentLines.join("\n");
     const xObjects = xObjectEntries.length ? `/XObject << ${xObjectEntries.join(" ")} >>` : "";
@@ -340,33 +403,109 @@ function buildPdfBuffer({ title, pages }) {
   return Buffer.from(pdf, "latin1");
 }
 
-function buildQuestionPages(questions, images, kind) {
-  const pages = [];
-  let currentType = 0;
-  questions.forEach((question, index) => {
-    const lines = [];
-    if (question.question_type !== currentType) {
-      currentType = question.question_type;
-      lines.push(currentType === 1 ? "选择题" : currentType === 2 ? "填空题" : "解答题");
-    }
+function getTypeLabel(type) {
+  const normalizedType = Number(type);
+  return normalizedType === 1 ? "选择题" : normalizedType === 2 ? "填空题" : "解答题";
+}
 
-    wrapText(`${index + 1}. ${question.ocr_content}`, 42).forEach((line) => lines.push(line));
-    if (kind === "answer") {
-      lines.push(`标签：${(question.tags || []).join("、") || "-"}`);
-      lines.push(`防呆动作：${question.anti_mistake_action || "-"}`);
-      if (Array.isArray(question.ai_steps_cache) && question.ai_steps_cache.length) {
-        wrapText(`拆解提示：${question.ai_steps_cache.join(" / ")}`, 42).forEach((line) => lines.push(line));
-      }
-    } else {
-      lines.push("作答区：______________________________");
-    }
+function getQuestionImageMaxHeight(question) {
+  return Number(question.question_type) === 3 ? 150 : 108;
+}
 
-    pages.push({
-      lines: lines.slice(0, 18),
-      image: images[index]
-    });
+function estimateBlockHeight(block) {
+  const lines = block.lines || [];
+  const textHeight = lines.length * 14;
+  const imageHeight = block.imagePlacement ? block.imagePlacement.height + 14 : 0;
+  return Math.max(textHeight, imageHeight) + 18;
+}
+
+function buildQuestionBlock(question, imageInfo, index, kind) {
+  const lines = [];
+  const image = imageInfo && imageInfo.image ? imageInfo.image : null;
+  const imageMaxWidth = 180;
+  const imageMaxHeight = getQuestionImageMaxHeight(question);
+  const imagePlacement = image ? buildImagePlacement({
+    image,
+    maxWidth: imageMaxWidth,
+    maxHeight: imageMaxHeight
+  }) : null;
+  wrapText(`${index + 1}. ${normalizeMathDisplayText(question.ocr_content)}`, image ? 30 : 48).forEach((line) => lines.push(line));
+
+  if (kind === "answer") {
+    lines.push(`标签：${(question.tags || []).join("、") || "-"}`);
+    lines.push(`防呆动作：${question.anti_mistake_action || "-"}`);
+  } else if (Number(question.question_type) === 3) {
+    lines.push("作答区：________________________________________");
+    lines.push("_______________________________________________");
+  } else {
+    lines.push("作答区：____________________");
+  }
+
+  if (!image && getQuestionFigureFileId(question) && imageInfo && imageInfo.error) {
+    lines.push(`图形参考：图片读取失败（${imageInfo.error}）`);
+  } else if (question.image_url) {
+    lines.push("图形参考：未单独裁剪图形区域");
+  }
+
+  console.log("PDF figure image decision", {
+    questionId: question._id,
+    questionType: question.question_type,
+    imageUrl: question.image_url,
+    figureImageUrl: question.figure_image_url || "",
+    resolvedFigureFileId: getQuestionFigureFileId(question),
+    hasImageFile: Boolean(image),
+    showFigure: Boolean(image),
+    imageError: imageInfo && imageInfo.error ? imageInfo.error : "",
+    mode: getQuestionFigureMode(question)
   });
-  return pages.length ? pages : [{ lines: [], image: null }];
+
+  return {
+    type: question.question_type,
+    lines,
+    image,
+    imageMaxWidth,
+    imageMaxHeight,
+    imagePlacement
+  };
+}
+
+function buildQuestionPages(questions, images, kind) {
+  const pages = [{ blocks: [] }];
+  let currentPage = pages[0];
+  let cursorY = 762;
+  let currentType = 0;
+
+  questions.forEach((question, index) => {
+    const questionType = Number(question.question_type);
+    const typeChanged = questionType !== currentType;
+    const block = buildQuestionBlock(question, images[index] || { image: null, error: "IMAGE_NOT_LOADED" }, index, kind);
+    const estimatedHeight = estimateBlockHeight(block);
+    const headingHeight = typeChanged ? 24 : 0;
+
+    if (cursorY - headingHeight - estimatedHeight < 70 && currentPage.blocks.length > 0) {
+      currentPage = { blocks: [] };
+      pages.push(currentPage);
+      cursorY = 762;
+    }
+
+    if (typeChanged) {
+      currentType = questionType;
+      currentPage.blocks.push({
+        lines: [getTypeLabel(currentType)],
+        y: cursorY,
+        image: null
+      });
+      cursorY -= headingHeight;
+    }
+
+    block.y = cursorY;
+    block.imageX = block.image ? 365 : null;
+    block.imageY = block.image && block.imagePlacement ? Math.max(70, cursorY - 14 - block.imagePlacement.height) : null;
+    currentPage.blocks.push(block);
+    cursorY -= estimatedHeight;
+  });
+
+  return pages.length ? pages : [{ blocks: [] }];
 }
 
 exports.main = async (event) => {

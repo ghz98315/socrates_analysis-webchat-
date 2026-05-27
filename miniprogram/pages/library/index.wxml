@@ -28,6 +28,14 @@
       <text class="pill" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
     </view>
     <text class="action-text">{{item.anti_mistake_action}}</text>
+    <view class="figure-row">
+      <text class="figure-status {{item.hasFigureImage ? 'ready' : ''}}">
+        {{item.hasFigureImage ? "已保存单独图形" : "未保存单独图形"}}
+      </text>
+      <button class="figure-button" data-id="{{item._id}}" bindtap="handleCropFigure">
+        {{item.hasFigureImage ? "重裁图形" : "补图形"}}
+      </button>
+    </view>
   </view>
 
   <view class="cart-bar">

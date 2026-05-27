@@ -26,22 +26,23 @@ Page({
   },
 
   loadUser() {
-    wx.cloud.callFunction({
-      name: "login",
-      success: (res) => {
-        const result = res.result || {};
-        if (result.ok && result.data && result.data.user) {
+    const app = getApp();
+    if (app.globalData && app.globalData.user) {
+      this.setData({
+        creditBalance: app.globalData.user.credit_balance || 0
+      });
+      return;
+    }
+
+    if (app.globalData && app.globalData.loginReady) {
+      app.globalData.loginReady.then((user) => {
+        if (user) {
           this.setData({
-            creditBalance: result.data.user.credit_balance || 0
+            creditBalance: user.credit_balance || 0
           });
-          return;
         }
-        console.error("profile login failed", JSON.stringify(result));
-      },
-      fail: (error) => {
-        console.error("profile login call failed", JSON.stringify(error));
-      }
-    });
+      });
+    }
   },
 
   loadQuestionStats() {

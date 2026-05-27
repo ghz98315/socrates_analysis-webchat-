@@ -130,7 +130,7 @@ async function generateSocraticSteps({ ocrContent }) {
   if (!process.env.DEEPSEEK_API_KEY) {
     return {
       knowledge_point: "先判断这题考查的核心关系：数量关系、图形性质还是函数模型。",
-      breakthrough: "第一步只做条件翻译，把题干信息改写成式子、图形标注或已知清单。",
+      breakthrough: "第一步先把题干条件逐条翻译成式子、图形标注或已知清单，再找能直接连接目标的那条关系。",
       pitfall: "动笔前先检查隐藏限制，如定义域、单位、角度、端点或近似条件。"
     };
   }
@@ -146,11 +146,11 @@ async function generateSocraticSteps({ ocrContent }) {
         {
           role: "system",
           content:
-            "你是面向中小学生数学错题复盘的苏格拉底式老师。目标是帮助学生发现自己卡在哪里，而不是替学生解题。只输出 JSON，不要 Markdown。字段必须为 knowledge_point、breakthrough、pitfall。knowledge_point 指出本题最可能考查的核心概念或模型；breakthrough 给出第一步切入动作；pitfall 给出一个下次可执行的防错检查。禁止给最终答案、完整推导、连续计算步骤，也不要使用“答案是”“结果为”等表述。"
+            "你是面向中小学生数学错题复盘的苏格拉底式老师。目标是帮助学生发现自己卡在哪里，而不是替学生解题。只输出 JSON，不要 Markdown。字段必须为 knowledge_point、breakthrough、pitfall。knowledge_point 指出本题最可能考查的核心概念或模型；breakthrough 给出稍微展开的第一步切入动作，必须说明为什么先做这一步，并点名题干中的一个具体条件或目标；pitfall 给出一个下次可执行的防错检查。禁止给最终答案、完整推导、连续计算步骤，也不要使用“答案是”“结果为”等表述。"
         },
         {
           role: "user",
-          content: `请基于下面题干生成三段面向学生的提示。每段 24 到 70 个中文字符，必须贴合题干的具体信息，语气直接、克制、可执行。\n题干：${ocrContent}`
+          content: `请基于下面题干生成三段面向学生的提示。knowledge_point 和 pitfall 各 24 到 70 个中文字符；breakthrough 写 50 到 110 个中文字符，要比一句口号更具体，但只能讲第一步和切入理由。三段都必须贴合题干的具体信息，语气直接、克制、可执行。\n题干：${ocrContent}`
         }
       ]
     }

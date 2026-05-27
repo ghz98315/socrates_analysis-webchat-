@@ -30,7 +30,8 @@ function toCartMap(questions) {
 function toView(question) {
   return Object.assign({}, question, {
     typeLabel: typeLabel(question.question_type),
-    tags: Array.isArray(question.tags) ? question.tags : []
+    tags: Array.isArray(question.tags) ? question.tags : [],
+    hasFigureImage: Boolean(question.figure_image_url)
   });
 }
 
@@ -145,6 +146,61 @@ Page({
 
     savePrintCart(cart);
     this.setData({
+      cart,
+      cartMap: toCartMap(cart),
+      cartCount: cart.length
+    });
+  },
+
+  handleCropFigure(event) {
+    const id = String((event.currentTarget.dataset || {}).id || "");
+    const question = this.data.questions.find((item) => item._id === id);
+    if (!question || !question.image_url) {
+      wx.showToast({ title: "原题图片不存在", icon: "none" });
+      return;
+    }
+
+    wx.showLoading({ title: "准备图片" });
+    wx.cloud.downloadFile({
+      fileID: question.image_url,
+      success: (res) => {
+        wx.hideLoading();
+        if (!res.tempFilePath) {
+          wx.showToast({ title: "图片下载失败", icon: "none" });
+          return;
+        }
+        wx.navigateTo({
+          url: `/pages/intake/crop/index?mode=figure&questionId=${encodeURIComponent(id)}&path=${encodeURIComponent(res.tempFilePath)}`
+        });
+      },
+      fail: (error) => {
+        wx.hideLoading();
+        wx.showToast({ title: "图片下载失败", icon: "none" });
+        console.error("download question image failed", JSON.stringify(error));
+      }
+    });
+  },
+
+  handleFigureUpdated(payload) {
+    const questionId = payload && payload.questionId;
+    const figureImageUrl = payload && payload.figureImageUrl;
+    if (!questionId || !figureImageUrl) {
+      return;
+    }
+
+    const updateQuestion = (question) =>
+      question._id === questionId
+        ? Object.assign({}, question, {
+            figure_image_url: figureImageUrl,
+            hasFigureImage: true
+          })
+        : question;
+    const questions = this.data.questions.map(updateQuestion);
+    const cart = this.data.cart.map(updateQuestion);
+
+    savePrintCart(cart);
+    this.setData({
+      questions,
       cart,
       cartMap: toCartMap(cart),
       cartCount: cart.length

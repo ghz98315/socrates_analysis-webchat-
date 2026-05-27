@@ -11,6 +11,20 @@
     <image class="preview-image" mode="aspectFit" src="{{draft.croppedPath}}" binderror="handleImageError"></image>
   </view>
 
+  <view class="figure-card">
+    <view>
+      <text class="figure-title">图形区域</text>
+      <text class="figure-subtitle">{{draft.figureImageUrl ? "已单独保存，PDF 会与题干组合" : "含图题请单独选取图形，只框住图形不要框题干"}}</text>
+    </view>
+    <button class="figure-button" bindtap="handleCropFigure">{{draft.figureImageUrl ? "重选图形" : "选取图形"}}</button>
+  </view>
+  <view class="figure-guide" wx:if="{{!draft.figureImageUrl}}">
+    <text>几何题、集合题、坐标图题需要点“选取图形”。保存后组卷会使用“识别题干 + 单独图形”，不会再重复整张原题图。</text>
+  </view>
+  <view class="figure-preview" wx:if="{{draft.figureImagePath}}">
+    <image class="figure-image" mode="aspectFit" src="{{draft.figureImagePath}}" binderror="handleImageError"></image>
+  </view>
+
   <view class="info-card">
     <view class="info-row">
       <text>学科</text>
@@ -19,6 +33,10 @@
     <view class="info-row">
       <text>图片状态</text>
       <text class="info-value muted">{{draft.fileId ? "已暂存" : "待上传"}}</text>
+    </view>
+    <view class="info-row">
+      <text>图形状态</text>
+      <text class="info-value muted">{{draft.figureImageUrl ? "已单独保存" : "未单独保存"}}</text>
     </view>
   </view>
 

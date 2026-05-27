@@ -47,20 +47,23 @@ Page({
   },
 
   tryLogin() {
-    if (!wx.cloud) {
+    const app = getApp();
+    if (app.globalData && app.globalData.user) {
+      this.setData({
+        creditBalance: app.globalData.user.credit_balance || 50
+      });
       return;
     }
-    wx.cloud.callFunction({
-      name: "login",
-      success: (res) => {
-        const result = res.result || {};
-        if (result.ok && result.data && result.data.user) {
+
+    if (app.globalData && app.globalData.loginReady) {
+      app.globalData.loginReady.then((user) => {
+        if (user) {
           this.setData({
-            creditBalance: result.data.user.credit_balance || 50
+            creditBalance: user.credit_balance || 50
           });
         }
-      }
-    });
+      });
+    }
   },
 
   handleIntake() {

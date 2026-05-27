@@ -20,6 +20,7 @@ export interface Question {
   _id: string;
   openid: string;
   image_url: string;
+  figure_image_url?: string;
   ocr_content: string;
   question_type: QuestionType;
   subject: Subject;
@@ -113,6 +114,7 @@ export interface OcrQuestionResult {
 
 export interface UploadQuestionPayload {
   image_url: string;
+  figure_image_url?: string;
   ocr_content: string;
   question_type: QuestionType;
   subject: Subject;

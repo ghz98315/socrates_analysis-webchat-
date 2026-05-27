@@ -103,6 +103,36 @@
   font-size: 24rpx;
 }
 
+.figure-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-top: 20rpx;
+}
+
+.figure-status {
+  color: #8b939e;
+  font-size: 24rpx;
+}
+
+.figure-status.ready {
+  color: #196b3a;
+}
+
+.figure-button {
+  display: flex;
+  height: 56rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20rpx;
+  border-radius: 999rpx;
+  background: #e5f0ff;
+  color: #214f8b;
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
 .cart-bar {
   position: fixed;
   right: 28rpx;

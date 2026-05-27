@@ -41,6 +41,7 @@ exports.main = async (event) => {
   try {
     const openid = requireOpenId(cloud);
     const imageUrl = String(event.image_url || "").trim();
+    const figureImageUrl = String(event.figure_image_url || "").trim();
     const ocrContent = String(event.ocr_content || "").trim();
     const questionType = Number(event.question_type);
     const subject = String(event.subject || "math");
@@ -60,6 +61,7 @@ exports.main = async (event) => {
     const question = {
       openid,
       image_url: imageUrl,
+      figure_image_url: figureImageUrl,
       ocr_content: ocrContent,
       question_type: questionType,
       subject: "math",
@@ -72,6 +74,13 @@ exports.main = async (event) => {
 
     const created = await db.collection(COLLECTIONS.QUESTIONS).add({
       data: question
+    });
+
+    console.log("question saved", {
+      questionId: created._id,
+      hasImage: Boolean(imageUrl),
+      hasFigureImage: Boolean(figureImageUrl),
+      figureImageUrl
     });
 
     return success({

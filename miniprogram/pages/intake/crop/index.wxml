@@ -1,7 +1,11 @@
 <view class="crop-page">
   <view class="crop-header">
-    <text class="page-title">裁剪错题图片</text>
-    <text class="page-subtitle">拖动四角框住题目，方向不对时先旋转</text>
+    <text class="page-title">{{mode === "figure" ? "裁剪图形区域" : "裁剪错题图片"}}</text>
+    <text class="page-subtitle">{{mode === "figure" ? "拖动四边，只框住图形，不要框题干文字" : "拖动四边框住题目，方向不对时先旋转"}}</text>
+  </view>
+
+  <view class="figure-tip" wx:if="{{mode === 'figure'}}">
+    保存后会把这张图形和识别出的题干组合进 PDF；这里不用选整道题，只选几何图、集合图或坐标图。
   </view>
 
   <view class="canvas-wrap">
@@ -20,11 +24,11 @@
   <view class="tool-row">
     <button class="tool-button" bindtap="handleRotate">旋转90°</button>
     <button class="tool-button" bindtap="handleReset">重置框选</button>
-    <button class="tool-button" bindtap="handleUseOriginal" loading="{{isProcessing}}">使用原图</button>
+    <button wx:if="{{mode !== 'figure'}}" class="tool-button" bindtap="handleUseOriginal" loading="{{isProcessing}}">使用原图</button>
   </view>
 
   <view class="bottom-actions">
-    <button class="secondary-button" bindtap="handleRetake">重新选择</button>
-    <button class="primary-button confirm-button" loading="{{isProcessing}}" bindtap="handleConfirm">裁剪并识别</button>
+    <button class="secondary-button" bindtap="handleRetake">{{mode === "figure" ? "返回" : "重新选择"}}</button>
+    <button class="primary-button confirm-button" loading="{{isProcessing}}" bindtap="handleConfirm">{{mode === "figure" ? "保存图形" : "裁剪并识别"}}</button>
   </view>
 </view>

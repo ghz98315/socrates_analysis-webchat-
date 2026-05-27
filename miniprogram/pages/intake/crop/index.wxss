@@ -27,6 +27,17 @@ page {
   font-size: 25rpx;
 }
 
+.figure-tip {
+  margin-bottom: 20rpx;
+  padding: 18rpx 20rpx;
+  border: 1rpx solid rgba(227, 249, 229, 0.22);
+  border-radius: 10rpx;
+  background: rgba(227, 249, 229, 0.08);
+  color: #e3f9e5;
+  font-size: 24rpx;
+  line-height: 1.55;
+}
+
 .canvas-wrap {
   overflow: hidden;
   border-radius: 16rpx;
