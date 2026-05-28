@@ -215,7 +215,19 @@ function buildImageXObject(image, objectNumber) {
 }
 
 function normalizeMathDisplayText(input) {
-  return String(input || "")
+  return removeStandaloneFigureLetterLines(String(input || ""))
+    .replace(/\\?overrightarrow\s*\{\s*([A-Z]{1,4})\s*\}/gi, "射线$1")
+    .replace(/\\?overleftarrow\s*\{\s*([A-Z]{1,4})\s*\}/gi, "射线$1")
+    .replace(/\\?overleftrightarrow\s*\{\s*([A-Z]{1,4})\s*\}/gi, "直线$1")
+    .replace(/\\?overline\s*\{\s*([A-Z]{1,4})\s*\}/gi, "线段$1")
+    .replace(/\\?(?:widehat|overarc|arc)\s*\{\s*([A-Z]{1,4})\s*\}/gi, "弧$1")
+    .replace(/\\?overset\s*\{\s*(?:\\?frown|⌒|∩)\s*\}\s*\{\s*([A-Z]{1,4})\s*\}/gi, "弧$1")
+    .replace(/\b(?:arc|frown)\s+([A-Z]{2,4})\b/gi, "弧$1")
+    .replace(/\\?(?:bigtriangleup|bigtriangle|texttriangle|triangle)\b/gi, "△")
+    .replace(/\\?Delta\b/g, "△")
+    .replace(/[∆Δ]/g, "△")
+    .replace(/\\angle\b/gi, "∠")
+    .replace(/\bangle\b/gi, "∠")
     .replace(/\^\s*\{\s*2\s*\}/g, "²")
     .replace(/\^\s*2\b/g, "²")
     .replace(/\\?sup\s*\{\s*2\s*\}/gi, "²")
@@ -226,7 +238,11 @@ function normalizeMathDisplayText(input) {
     .replace(/\b([A-Z]{2})\s*2\b/g, "$1²")
     .replace(/\s*²/g, "²")
     .replace(/(直线|线段|射线|边|弦|弧|对角线|连接|连结|作|过|交|垂直于|平行于)\s*([A-Z])\s+([A-Z])\b/g, "$1$2$3")
+    .replace(/三角\s*形/g, "三角形")
     .replace(/(角|∠|三角形|△)\s*([A-Z])\s+([A-Z])\s+([A-Z])\b/g, "$1$2$3$4")
+    .replace(/三角形\s*([A-Z]{3})/g, "三角形$1")
+    .replace(/∠\s*([A-Z]{3})/g, "∠$1")
+    .replace(/△\s*([A-Z]{3})/g, "△$1")
     .replace(/\\?parallelogram\b/gi, "▱")
     .replace(/平行\s*四边形/g, "平行四边形")
     .replace(/(平行四边形|▱)\s*([A-Z])\s+([A-Z])\s+([A-Z])\s+([A-Z])\b/g, "$1$2$3$4$5")
@@ -234,6 +250,19 @@ function normalizeMathDisplayText(input) {
     .replace(/▱\s*([A-Z]{4})/g, "▱$1")
     .replace(/\b([A-Z])\s+([A-Z])\s+([A-Z])(?=\s*(?:中|内|外|上|的|为|是|,|，|。|；|;|:|：))/g, "$1$2$3")
     .replace(/\b([A-Z])\s+([A-Z])(?=\s*(?:边|上|中|长|为|=|≠|⊥|∥|,|，|。|；|;|:|：))/g, "$1$2");
+}
+
+function removeStandaloneFigureLetterLines(input) {
+  return String(input || "")
+    .split("\n")
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (!trimmed || /^[A-D][\.．、]/.test(trimmed)) {
+        return true;
+      }
+      return !/^(?:[A-Z]\s*){1,8}$/.test(trimmed);
+    })
+    .join("\n");
 }
 
 function buildImagePlacement({ image, maxWidth, maxHeight }) {
@@ -412,11 +441,90 @@ function getQuestionImageMaxHeight(question) {
   return Number(question.question_type) === 3 ? 150 : 108;
 }
 
+function stripSubQuestionMarkers(text, subQuestions) {
+  let result = String(text || "").replace(/\r/g, "\n").trim();
+  const items = Array.isArray(subQuestions) ? subQuestions : [];
+  items.forEach((item) => {
+    const label = String(item.label || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (!label) {
+      return;
+    }
+    const content = String(item.content || "").trim();
+    const markerPattern = new RegExp(`(?:^|[\\n\\s；;。])(?:[（(]\\s*${label}\\s*[）)]|${label}\\s*[.．、])\\s*${content.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+    result = result.replace(markerPattern, "");
+  });
+  return result.replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function stripOptionMarkers(text, options) {
+  let result = String(text || "").replace(/\r/g, "\n").trim();
+  const items = Array.isArray(options) ? options : [];
+  items.forEach((item) => {
+    const label = String(item.label || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const content = String(item.content || "").trim();
+    if (!label || !content) {
+      return;
+    }
+    const markerPattern = new RegExp(`(?:^|[\\n\\s；;。，,：:])${label}\\s*[.．、]\\s*${content.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+    result = result.replace(markerPattern, "");
+  });
+  return result.replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function pushQuestionTextLines(lines, question, index, maxChars) {
+  const subQuestions = Array.isArray(question.sub_questions) ? question.sub_questions : [];
+  if (!subQuestions.length) {
+    const options = Array.isArray(question.options) ? question.options : [];
+    if (Number(question.question_type) === 1 && options.length) {
+      const stem = normalizeMathDisplayText(stripOptionMarkers(question.ocr_content, options));
+      wrapText(`${index + 1}. ${stem || "选择题"}`, maxChars).forEach((line) => lines.push(line));
+      options.forEach((item) => {
+        wrapText(`${item.label}. ${normalizeMathDisplayText(item.content)}`, Math.max(18, maxChars - 2)).forEach((line, lineIndex) => {
+          lines.push(lineIndex === 0 ? `  ${line}` : `    ${line}`);
+        });
+      });
+      return;
+    }
+    wrapText(`${index + 1}. ${normalizeMathDisplayText(question.ocr_content)}`, maxChars).forEach((line) => lines.push(line));
+    return;
+  }
+
+  const stem = stripSubQuestionMarkers(question.ocr_content, subQuestions);
+  const normalizedStem = normalizeMathDisplayText(stem);
+  wrapText(`${index + 1}. ${normalizedStem || "多小问题"}`, maxChars).forEach((line) => lines.push(line));
+  subQuestions.forEach((item) => {
+    const text = `（${item.label}）${normalizeMathDisplayText(item.content)}`;
+    wrapText(text, Math.max(18, maxChars - 2)).forEach((line, lineIndex) => {
+      lines.push(lineIndex === 0 ? `  ${line}` : `    ${line}`);
+    });
+  });
+}
+
 function estimateBlockHeight(block) {
   const lines = block.lines || [];
   const textHeight = lines.length * 14;
-  const imageHeight = block.imagePlacement ? block.imagePlacement.height + 14 : 0;
-  return Math.max(textHeight, imageHeight) + 18;
+  const stemLineCount = getQuestionStemLineCount(block.question, lines);
+  const imageHeight = block.imagePlacement ? stemLineCount * 14 + 8 + block.imagePlacement.height : 0;
+  return Math.max(textHeight, imageHeight) + 22;
+}
+
+function getQuestionStemLineCount(question, lines) {
+  const total = Array.isArray(lines) ? lines.length : 0;
+  if (!total) {
+    return 1;
+  }
+  const answerStart = lines.findIndex((line) => /^作答区/.test(String(line || "")));
+  const figureHintStart = lines.findIndex((line) => /^图形参考/.test(String(line || "")));
+  const markers = [answerStart, figureHintStart].filter((index) => index >= 0);
+  return markers.length ? Math.max(1, Math.min(...markers)) : total;
+}
+
+function getFigureBelowStemY(block) {
+  if (!block.image || !block.imagePlacement) {
+    return null;
+  }
+  const stemLineCount = getQuestionStemLineCount(block.question, block.lines);
+  return block.y - Math.max(1, stemLineCount) * 14 - 8 - block.imagePlacement.height;
 }
 
 function buildQuestionBlock(question, imageInfo, index, kind) {
@@ -429,7 +537,7 @@ function buildQuestionBlock(question, imageInfo, index, kind) {
     maxWidth: imageMaxWidth,
     maxHeight: imageMaxHeight
   }) : null;
-  wrapText(`${index + 1}. ${normalizeMathDisplayText(question.ocr_content)}`, image ? 30 : 48).forEach((line) => lines.push(line));
+  pushQuestionTextLines(lines, question, index, 48);
 
   if (kind === "answer") {
     lines.push(`标签：${(question.tags || []).join("、") || "-"}`);
@@ -460,6 +568,7 @@ function buildQuestionBlock(question, imageInfo, index, kind) {
   });
 
   return {
+    question,
     type: question.question_type,
     lines,
     image,
@@ -500,7 +609,7 @@ function buildQuestionPages(questions, images, kind) {
 
     block.y = cursorY;
     block.imageX = block.image ? 365 : null;
-    block.imageY = block.image && block.imagePlacement ? Math.max(70, cursorY - 14 - block.imagePlacement.height) : null;
+    block.imageY = getFigureBelowStemY(block);
     currentPage.blocks.push(block);
     cursorY -= estimatedHeight;
   });

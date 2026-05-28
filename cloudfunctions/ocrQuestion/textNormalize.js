@@ -1,7 +1,41 @@
+function removeStandaloneFigureLetterLines(input) {
+  return String(input || "")
+    .split("\n")
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        return true;
+      }
+      if (/^[A-D][\.．、]/.test(trimmed)) {
+        return true;
+      }
+      return !/^(?:[A-Z]\s*){1,8}$/.test(trimmed);
+    })
+    .join("\n");
+}
+
+function normalizeGeometryMarks(input) {
+  return String(input || "")
+    .replace(/\\?overrightarrow\s*\{\s*([A-Z]{1,4})\s*\}/gi, "射线$1")
+    .replace(/\\?overleftarrow\s*\{\s*([A-Z]{1,4})\s*\}/gi, "射线$1")
+    .replace(/\\?overleftrightarrow\s*\{\s*([A-Z]{1,4})\s*\}/gi, "直线$1")
+    .replace(/\\?overline\s*\{\s*([A-Z]{1,4})\s*\}/gi, "线段$1")
+    .replace(/\\?(?:widehat|overarc|arc)\s*\{\s*([A-Z]{1,4})\s*\}/gi, "弧$1")
+    .replace(/\\?overset\s*\{\s*(?:\\?frown|⌒|∩)\s*\}\s*\{\s*([A-Z]{1,4})\s*\}/gi, "弧$1")
+    .replace(/\b(?:arc|frown)\s+([A-Z]{2,4})\b/gi, "弧$1");
+}
+
 function normalizeMathText(input) {
-  let text = String(input || "");
+  let text = removeStandaloneFigureLetterLines(String(input || "").replace(/\r/g, "\n"));
 
   text = text
+    .replace(/\\?overrightarrow\s*\{\s*([A-Z]{1,4})\s*\}/gi, "射线$1")
+    .replace(/\\?overleftarrow\s*\{\s*([A-Z]{1,4})\s*\}/gi, "射线$1")
+    .replace(/\\?overleftrightarrow\s*\{\s*([A-Z]{1,4})\s*\}/gi, "直线$1")
+    .replace(/\\?overline\s*\{\s*([A-Z]{1,4})\s*\}/gi, "线段$1")
+    .replace(/\\?(?:widehat|overarc|arc)\s*\{\s*([A-Z]{1,4})\s*\}/gi, "弧$1")
+    .replace(/\\?overset\s*\{\s*(?:\\?frown|⌒|∩)\s*\}\s*\{\s*([A-Z]{1,4})\s*\}/gi, "弧$1")
+    .replace(/\b(?:arc|frown)\s+([A-Z]{2,4})\b/gi, "弧$1")
     .replace(/\r/g, "\n")
     .replace(/[ \t]+/g, " ")
     .replace(/\n\s+/g, "\n")
@@ -23,7 +57,8 @@ function normalizeMathText(input) {
     .replace(/\\?leq\b/gi, "≤")
     .replace(/\\?geq\b/gi, "≥")
     .replace(/\\?neq\b/gi, "≠")
-    .replace(/\\?angle\b/gi, "∠")
+    .replace(/\\angle\b/gi, "∠")
+    .replace(/\bangle\b/gi, "∠")
     .replace(/\\?parallel\b/gi, "∥")
     .replace(/\^\s*\{\s*2\s*\}/g, "²")
     .replace(/\^\s*2\b/g, "²")
@@ -35,7 +70,9 @@ function normalizeMathText(input) {
     .replace(/\\?textcircled\s*\{?\s*4\s*\}?/gi, "④")
     .replace(/\\?cdot/g, "·")
     .replace(/\\?perp/g, "⊥")
-    .replace(/\\?triangle/g, "△")
+    .replace(/\\?(?:bigtriangleup|bigtriangle|texttriangle|triangle)\b/gi, "△")
+    .replace(/\\?Delta\b/g, "△")
+    .replace(/[∆Δ]/g, "△")
     .replace(/\\?parallelogram\b/gi, "▱")
     .replace(/平行\s*四边形/g, "平行四边形")
     .replace(/\\?cong/g, "≌")
@@ -76,7 +113,10 @@ function normalizeMathText(input) {
 
   text = text
     .replace(/(直线|线段|射线|边|弦|弧|对角线|连接|连结|作|过|交|垂直于|平行于)\s*([A-Z])\s+([A-Z])\b/g, "$1$2$3")
+    .replace(/三角\s*形/g, "三角形")
     .replace(/(角|∠|三角形|△)\s*([A-Z])\s+([A-Z])\s+([A-Z])\b/g, "$1$2$3$4")
+    .replace(/∠\s*([A-Z]{3})\b/g, "∠$1")
+    .replace(/△\s*([A-Z]{3})\b/g, "△$1")
     .replace(/(平行四边形|▱)\s*([A-Z])\s+([A-Z])\s+([A-Z])\s+([A-Z])\b/g, "$1$2$3$4$5")
     .replace(/\b([A-Z])\s+([A-Z])\s+([A-Z])(?=\s*(?:中|内|外|上|的|为|是|,|，|。|；|;|:|：))/g, "$1$2$3")
     .replace(/\b([A-Z])\s+([A-Z])(?=\s*(?:边|上|中|长|为|=|≠|⊥|∥|,|，|。|；|;|:|：))/g, "$1$2");
@@ -103,6 +143,9 @@ function normalizeMathText(input) {
     .replace(/([交于点])\s*([A-Z])\b/g, "$1$2")
     .replace(/([在为])\s*([A-Z]{2,4})\s*([中边上])/g, "$1$2$3")
     .replace(/矩形\s*([A-Z]{4})/g, "矩形$1")
+    .replace(/三角形\s*([A-Z]{3})/g, "三角形$1")
+    .replace(/∠\s*([A-Z]{3})/g, "∠$1")
+    .replace(/△\s*([A-Z]{3})/g, "△$1")
     .replace(/平行四边形\s*([A-Z]{4})/g, "平行四边形$1")
     .replace(/▱\s*([A-Z]{4})/g, "▱$1")
     .replace(/\bABE\s*FCB\b/g, "△ABE≌△FCB")
@@ -144,9 +187,11 @@ function normalizeMathText(input) {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-  return text;
+  return removeStandaloneFigureLetterLines(normalizeGeometryMarks(text));
 }
 
 module.exports = {
-  normalizeMathText
+  normalizeMathText,
+  normalizeGeometryMarks,
+  removeStandaloneFigureLetterLines
 };

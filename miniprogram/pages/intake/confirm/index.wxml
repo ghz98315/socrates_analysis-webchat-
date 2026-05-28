@@ -56,6 +56,20 @@
       bindinput="handleOcrInput"
       placeholder="识别出的题干会显示在这里"
     ></textarea>
+    <view class="sub-question-card" wx:if="{{subQuestions.length}}">
+      <view class="sub-question-title">已识别 {{subQuestions.length}} 个小问，保存时会单独成行</view>
+      <view class="sub-question-row" wx:for="{{subQuestions}}" wx:key="label">
+        <text class="sub-question-label">（{{item.label}}）</text>
+        <text class="sub-question-content">{{item.content}}</text>
+      </view>
+    </view>
+    <view class="option-card" wx:if="{{options.length}}">
+      <view class="option-title">已识别 {{options.length}} 个选项，保存时会单独成行</view>
+      <view class="option-row" wx:for="{{options}}" wx:key="label">
+        <text class="option-label">{{item.label}}.</text>
+        <text class="option-content">{{item.content}}</text>
+      </view>
+    </view>
     <view class="type-row">
       <text class="type-label">选择题型</text>
       <view class="type-options">

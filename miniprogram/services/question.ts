@@ -46,6 +46,8 @@ export async function uploadQuestion(payload: UploadQuestionPayload): Promise<Qu
     image_url: payload.image_url,
     figure_image_url: payload.figure_image_url,
     ocr_content: payload.ocr_content,
+    sub_questions: payload.sub_questions || [],
+    options: payload.options || [],
     question_type: payload.question_type,
     subject: payload.subject,
     status: payload.status,

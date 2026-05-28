@@ -10,10 +10,15 @@ cloud.init({
 
 const DEFAULT_BASE_URL = "https://api.deepseek.com";
 const DEFAULT_MODEL = "deepseek-v4-flash";
+const DEFAULT_CLOUDBASE_ENV = "cloud1-d5ga1grol18340e23";
+const DEFAULT_CLOUDBASE_AI_PROVIDER = "hunyuan-v3";
+const DEFAULT_CLOUDBASE_AI_MODEL = "hy3-preview";
 const REQUEST_TIMEOUT_MS = 30000;
+const CLOUDBASE_AI_TIMEOUT_MS = 20000;
 const MAX_RETRIES = 2;
 const db = cloud.database();
 const command = db.command;
+let cloudbaseApp = null;
 
 async function checkContent(content) {
   try {
@@ -125,6 +130,13 @@ function extractContent(response) {
   return content;
 }
 
+function extractGeneratedText(response) {
+  if (response && typeof response.text === "string" && response.text.trim()) {
+    return response.text;
+  }
+  return extractContent(response);
+}
+
 function parseJsonContent(content) {
   const trimmed = String(content || "").trim();
   try {
@@ -154,41 +166,122 @@ function validateJudgeResult(result) {
   return result && typeof result.is_passed === "boolean" && typeof result.feedback === "string" && result.feedback;
 }
 
-async function judgeWithModel({ ocrContent, transcript }) {
-  if (!process.env.DEEPSEEK_API_KEY) {
-    const isPassed = String(transcript || "").trim().length >= 20;
-    return {
-      is_passed: isPassed,
-      feedback: isPassed
-        ? "通过：已经讲到核心条件和第一步入口。"
-        : "还差一步：补充题干条件怎样变成式子或图形关系。"
-    };
+function formatSubQuestionContext(subQuestions) {
+  const items = Array.isArray(subQuestions) ? subQuestions : [];
+  if (!items.length) {
+    return "";
   }
+  return items.map((item) => `（${item.label}）${item.content}`).join("\n");
+}
 
-  const response = await requestWithRetry({
+function formatOptionContext(options) {
+  const items = Array.isArray(options) ? options : [];
+  if (!items.length) {
+    return "";
+  }
+  return items.map((item) => `${item.label}. ${item.content}`).join("\n");
+}
+
+function buildJudgeMessages({ ocrContent, subQuestions = [], options = [], transcript }) {
+  const subQuestionContext = formatSubQuestionContext(subQuestions);
+  const optionContext = formatOptionContext(options);
+  return [
+    {
+      role: "system",
+      content:
+        "你是数学错题费曼复述裁判。只判断学生是否真的理解解题入口，不要求完整算出答案。通过标准：1. 说出本题核心知识点或模型；2. 说清至少一个题干条件如何转化为式子、图形关系或限制；3. 说明第一步应该先做什么。计算小错、口误可宽容；核心模型错、条件漏读、只复述题干、只说“套公式”不通过。必须输出 JSON，不要 Markdown，字段为 is_passed 和 feedback。feedback 不超过 60 个中文字符，必须指出已通过点或最关键缺口。"
+    },
+    {
+      role: "user",
+      content: subQuestionContext
+        ? `题干：${ocrContent}\n小问：\n${subQuestionContext}\n学生复述：${transcript}\n请按通过标准裁判。若学生只讲其中一小问，也要判断是否讲清该小问的入口，并给出一句具体反馈。`
+        : optionContext
+        ? `题干：${ocrContent}\n选项：\n${optionContext}\n学生复述：${transcript}\n请按通过标准裁判。选项是候选答案，不要当作题干条件，并给出一句具体反馈。`
+        : `题干：${ocrContent}\n学生复述：${transcript}\n请按通过标准裁判，并给出一句具体反馈。`
+    }
+  ];
+}
+
+function getCloudbaseApp() {
+  if (!cloudbaseApp) {
+    const tcb = require("@cloudbase/node-sdk");
+    cloudbaseApp = tcb.init({
+      env: process.env.TCB_ENV || process.env.SCF_NAMESPACE || process.env.CLOUDBASE_ENV || DEFAULT_CLOUDBASE_ENV,
+      timeout: Number(process.env.CLOUDBASE_AI_TIMEOUT_MS || CLOUDBASE_AI_TIMEOUT_MS)
+    });
+  }
+  return cloudbaseApp;
+}
+
+async function requestCloudbaseAi({ messages }) {
+  const ai = getCloudbaseApp().ai();
+  const model = ai.createModel(process.env.CLOUDBASE_AI_PROVIDER || DEFAULT_CLOUDBASE_AI_PROVIDER);
+  return model.generateText({
+    model: process.env.CLOUDBASE_AI_MODEL || DEFAULT_CLOUDBASE_AI_MODEL,
+    temperature: Number(process.env.AI_TEMPERATURE || 0.2),
+    messages
+  });
+}
+
+async function requestDeepSeek({ messages }) {
+  return requestWithRetry({
     apiKey: process.env.DEEPSEEK_API_KEY,
     baseUrl: process.env.DEEPSEEK_BASE_URL || DEFAULT_BASE_URL,
     payload: {
       model: process.env.DEEPSEEK_MODEL || DEFAULT_MODEL,
-      temperature: 0.2,
+      temperature: Number(process.env.AI_TEMPERATURE || 0.2),
       response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content:
-            "你是数学错题费曼复述裁判。只判断学生是否真的理解解题入口，不要求完整算出答案。通过标准：1. 说出本题核心知识点或模型；2. 说清至少一个题干条件如何转化为式子、图形关系或限制；3. 说明第一步应该先做什么。计算小错、口误可宽容；核心模型错、条件漏读、只复述题干、只说“套公式”不通过。必须输出 JSON，不要 Markdown，字段为 is_passed 和 feedback。feedback 不超过 60 个中文字符，必须指出已通过点或最关键缺口。"
-        },
-        {
-          role: "user",
-          content: `题干：${ocrContent}\n学生复述：${transcript}\n请按通过标准裁判，并给出一句具体反馈。`
-        }
-      ]
+      messages
     }
   });
+}
 
-  const result = normalizeJudgeResult(parseJsonContent(extractContent(response)));
+function getFallbackJudgeResult(transcript) {
+  const isPassed = String(transcript || "").trim().length >= 20;
+  return {
+    is_passed: isPassed,
+    feedback: isPassed
+      ? "通过：已经讲到核心条件和第一步入口。"
+      : "还差一步：补充题干条件怎样变成式子或图形关系。"
+  };
+}
+
+async function judgeWithModel({ ocrContent, subQuestions = [], options = [], transcript }) {
+  const messages = buildJudgeMessages({ ocrContent, subQuestions, options, transcript });
+  const provider = String(process.env.AI_PROVIDER || "cloudbase").toLowerCase();
+  if (provider === "mock") {
+    return getFallbackJudgeResult(transcript);
+  }
+
+  const canUseCloudbase = provider !== "deepseek";
+  const canUseDeepSeek = Boolean(process.env.DEEPSEEK_API_KEY);
+
+  if (canUseCloudbase) {
+    try {
+      const response = await requestCloudbaseAi({ messages });
+      const result = normalizeJudgeResult(parseJsonContent(extractGeneratedText(response)));
+      if (!validateJudgeResult(result)) {
+        throw new Error("CloudBase AI judge response schema is invalid");
+      }
+      return result;
+    } catch (error) {
+      if (!canUseDeepSeek || process.env.AI_DISABLE_FALLBACK === "1") {
+        throw error;
+      }
+      console.warn("CloudBase AI failed, falling back to DeepSeek", {
+        message: error.message
+      });
+    }
+  }
+
+  if (!canUseDeepSeek) {
+    return getFallbackJudgeResult(transcript);
+  }
+
+  const response = await requestDeepSeek({ messages });
+  const result = normalizeJudgeResult(parseJsonContent(extractGeneratedText(response)));
   if (!validateJudgeResult(result)) {
-    throw new Error("DeepSeek judge response schema is invalid");
+    throw new Error("model judge response schema is invalid");
   }
   return result;
 }
@@ -222,6 +315,8 @@ exports.main = async (event) => {
     const openid = requireOpenId(cloud);
     const questionId = String(event.questionId || "").trim();
     const ocrContent = String(event.ocrContent || "").trim();
+    const subQuestions = Array.isArray(event.subQuestions) ? event.subQuestions : [];
+    const options = Array.isArray(event.options) ? event.options : [];
     const transcript = String(event.transcript || "").trim();
 
     if (!questionId || !ocrContent || !transcript) {
@@ -229,9 +324,9 @@ exports.main = async (event) => {
     }
 
     await checkContent(transcript);
-    const result = await judgeWithModel({ questionId, ocrContent, transcript });
+    const result = await judgeWithModel({ questionId, ocrContent, subQuestions, options, transcript });
     await checkContent(result.feedback);
-    if (process.env.DEEPSEEK_API_KEY) {
+    if (process.env.AI_PROVIDER !== "mock") {
       await deductCredit(openid);
     }
 

@@ -73,6 +73,8 @@ exports.main = async (event) => {
     const openid = requireOpenId(cloud);
     const questionId = String(event.questionId || "").trim();
     const ocrContent = String(event.ocrContent || "").trim();
+    const subQuestions = Array.isArray(event.subQuestions) ? event.subQuestions : [];
+    const options = Array.isArray(event.options) ? event.options : [];
 
     if (!questionId || !ocrContent) {
       return failure("VALIDATION_ERROR", "缺少错题内容");
@@ -94,7 +96,11 @@ exports.main = async (event) => {
       return success(cached);
     }
 
-    const steps = await generateSocraticSteps({ ocrContent });
+    const steps = await generateSocraticSteps({
+      ocrContent,
+      subQuestions: subQuestions.length ? subQuestions : question && question.sub_questions,
+      options: options.length ? options : question && question.options
+    });
     if (!validateSteps(steps)) {
       return failure("SERVER_ERROR", "AI 输出格式不正确");
     }

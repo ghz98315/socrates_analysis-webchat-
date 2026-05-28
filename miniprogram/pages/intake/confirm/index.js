@@ -3,6 +3,8 @@ const questionTypeOptions = [
   { label: "填空题", value: 2 },
   { label: "解答题", value: 3 }
 ];
+const { detectSubQuestions, formatQuestionWithSubQuestions } = require("../../../utils/subQuestions");
+const { detectQuestionOptions, formatQuestionWithOptions } = require("../../../utils/questionOptions");
 
 Page({
   data: {
@@ -19,6 +21,8 @@ Page({
     },
     ocrResult: null,
     ocrContent: "",
+    subQuestions: [],
+    options: [],
     questionType: 3,
     questionTypeOptions
   },
@@ -723,6 +727,8 @@ Page({
           this.setData({
             ocrResult: result.data,
             ocrContent: result.data.ocr_content,
+            subQuestions: detectSubQuestions(result.data.ocr_content),
+            options: detectQuestionOptions(result.data.ocr_content),
             questionType: result.data.question_type || 3
           });
           return;
@@ -748,8 +754,11 @@ Page({
   },
 
   handleOcrInput(event) {
+    const content = event.detail.value;
     this.setData({
-      ocrContent: event.detail.value
+      ocrContent: content,
+      subQuestions: detectSubQuestions(content),
+      options: detectQuestionOptions(content)
     });
   },
 
@@ -770,7 +779,12 @@ Page({
   },
 
   saveQuestion(status) {
-    const content = String(this.data.ocrContent || "").trim();
+    const detectedSubQuestions = detectSubQuestions(this.data.ocrContent);
+    const subQuestions = this.data.subQuestions && this.data.subQuestions.length ? this.data.subQuestions : detectedSubQuestions;
+    const detectedOptions = detectQuestionOptions(this.data.ocrContent);
+    const options = this.data.options && this.data.options.length ? this.data.options : detectedOptions;
+    const contentWithOptions = Number(this.data.questionType) === 1 ? formatQuestionWithOptions(this.data.ocrContent, options) : this.data.ocrContent;
+    const content = formatQuestionWithSubQuestions(contentWithOptions, subQuestions);
     if (!content) {
       wx.showToast({
         title: "请先确认题干文本",
@@ -790,6 +804,8 @@ Page({
         image_url: this.data.draft.fileId,
         figure_image_url: this.data.draft.figureImageUrl || "",
         ocr_content: content,
+        sub_questions: subQuestions,
+        options,
         question_type: this.data.questionType,
         subject: "math",
         status

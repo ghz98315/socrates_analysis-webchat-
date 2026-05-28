@@ -2,6 +2,8 @@ const cloud = require("wx-server-sdk");
 const { COLLECTIONS } = require("./shared/config");
 const { requireOpenId } = require("./shared/auth");
 const { success, failure } = require("./shared/response");
+const { detectSubQuestions, formatQuestionWithSubQuestions } = require("./subQuestions");
+const { detectQuestionOptions, formatQuestionWithOptions } = require("./questionOptions");
 
 cloud.init({
   env: cloud.DYNAMIC_CURRENT_ENV
@@ -43,7 +45,13 @@ exports.main = async (event) => {
     const imageUrl = String(event.image_url || "").trim();
     const figureImageUrl = String(event.figure_image_url || "").trim();
     const ocrContent = String(event.ocr_content || "").trim();
+    const requestedSubQuestions = Array.isArray(event.sub_questions) ? event.sub_questions : [];
+    const subQuestions = requestedSubQuestions.length ? requestedSubQuestions : detectSubQuestions(ocrContent);
+    const requestedOptions = Array.isArray(event.options) ? event.options : [];
     const questionType = Number(event.question_type);
+    const options = requestedOptions.length ? requestedOptions : Number(questionType) === 1 ? detectQuestionOptions(ocrContent) : [];
+    const optionFormattedContent = Number(questionType) === 1 ? formatQuestionWithOptions(ocrContent, options) : ocrContent;
+    const formattedOcrContent = formatQuestionWithSubQuestions(optionFormattedContent, subQuestions);
     const subject = String(event.subject || "math");
     const status = Number(event.status);
 
@@ -55,14 +63,16 @@ exports.main = async (event) => {
       return failure("VALIDATION_ERROR", "MVP 阶段仅支持数学");
     }
 
-    await checkContent(ocrContent);
+    await checkContent(formattedOcrContent);
 
     const now = Date.now();
     const question = {
       openid,
       image_url: imageUrl,
       figure_image_url: figureImageUrl,
-      ocr_content: ocrContent,
+      ocr_content: formattedOcrContent,
+      sub_questions: subQuestions,
+      options,
       question_type: questionType,
       subject: "math",
       status,

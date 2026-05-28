@@ -8,6 +8,8 @@ Page({
   data: {
     questionId: "",
     ocrContent: "",
+    subQuestions: [],
+    options: [],
     isLoading: false,
     unlockedCount: 0,
     steps: null,
@@ -23,6 +25,8 @@ Page({
     const latest = wx.getStorageSync("question.latest") || null;
     const questionId = (query && query.id) || (latest && latest._id) || "";
     const ocrContent = (latest && latest.ocr_content) || "";
+    const subQuestions = (latest && latest.sub_questions) || [];
+    const options = (latest && latest.options) || [];
     if (!questionId || !ocrContent) {
       wx.showToast({ title: "请先录入真实错题", icon: "none" });
       this.setData({ buttonText: "返回录入" });
@@ -30,7 +34,9 @@ Page({
     }
     this.setData({
       questionId,
-      ocrContent
+      ocrContent,
+      subQuestions,
+      options
     });
   },
 
@@ -61,7 +67,9 @@ Page({
       name: "aiSocratic",
       data: {
         questionId: this.data.questionId,
-        ocrContent: this.data.ocrContent
+        ocrContent: this.data.ocrContent,
+        subQuestions: this.data.subQuestions || [],
+        options: this.data.options || []
       },
       success: (res) => {
         const result = res.result || {};

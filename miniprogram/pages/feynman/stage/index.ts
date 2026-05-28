@@ -214,14 +214,25 @@ Page({
     }
 
     this.setData({ isSubmitting: true });
+    const submitTimeout = setTimeout(() => {
+      if (this.data.isSubmitting) {
+        console.error("judgeFeynman client timeout", JSON.stringify({ questionId: question._id }));
+        wx.showToast({ title: "裁判超时，请查看云函数日志", icon: "none" });
+        this.setData({ isSubmitting: false });
+      }
+    }, 30000);
+
     wx.cloud.callFunction({
       name: "judgeFeynman",
       data: {
         questionId: question._id,
         ocrContent: question.ocr_content,
+        subQuestions: question.sub_questions || [],
+        options: question.options || [],
         transcript
       },
       success: (res) => {
+        clearTimeout(submitTimeout);
         const result = (res.result || {}) as {
           ok?: boolean;
           data?: FeynmanJudgeResult;
@@ -231,6 +242,7 @@ Page({
           const message = result.error?.message || "裁判失败";
           wx.showToast({ title: message, icon: "none" });
           console.error("judgeFeynman failed", JSON.stringify(result));
+          this.setData({ isSubmitting: false });
           return;
         }
 
@@ -251,6 +263,7 @@ Page({
         });
       },
       fail: (error) => {
+        clearTimeout(submitTimeout);
         wx.showToast({ title: "裁判失败", icon: "none" });
         console.error("judgeFeynman call failed", JSON.stringify(error));
         this.setData({ isSubmitting: false });

@@ -1,7 +1,7 @@
 # 当前进度快照
 
-更新时间：2026-05-27 09:30  
-当前节点：M12 全局调试 / 提审前回归阶段。主学习闭环已跑通到“录入真实错题 -> 裁剪/旋转 -> OCR -> 保存错题 -> 苏格拉底拆解 -> 防呆诊断 -> 生成复习计划 -> 费曼裁判 -> 更新复习结果 -> 题库组卷 -> PDF 图文生成 -> 微信分享”。OCR/PDF 图文保真、微信分享、裁剪旋转恢复和 ASR 代码链路已完成；真机录音已打到腾讯云 ASR SDK，当前唯一未闭环点是腾讯云 ASR 密钥鉴权失败。下一步应按全局调试清单做端到端回归、异常路径和提审前检查。
+更新时间：2026-05-27 20:31
+当前节点：M12 全局调试 / 提审前回归阶段。主学习闭环已跑通到“录入真实错题 -> 裁剪/旋转 -> OCR -> 保存错题 -> 苏格拉底拆解 -> 防呆诊断 -> 生成复习计划 -> 费曼裁判 -> 更新复习结果 -> 题库组卷 -> PDF 图文生成 -> 微信分享”。本地最新 checkpoint 为 `d22dad5 checkpoint: manual figure selection flow`，本轮核心进展是题目图形分层处理：OCR 题干与图形区域拆分，用户在确认页单独选取图形，题库保存 `figure_image_url`，PDF 和费曼页优先引用单独图形，旧题可在题库补图形 / 重裁图形。ASR 代码链路已完成但真机仍卡在腾讯云 ASR 密钥鉴权；图形分层方案已通过本地语法检查，待重新编译小程序、部署相关云函数后做真机和 PDF 回归。
 
 ## 1. 已确认资料
 
@@ -33,10 +33,11 @@
 12. `judgeFeynman` 返回裁判结果：`ok = true`、`is_passed = true`。
 13. 费曼裁判后复习结果更新链路通过。
 14. 题库组卷、PDF 中文显示、原题图片嵌入、微信分享已通过。
+15. 题目图形分层处理已完成本地代码链路：识别题干后单独选取图形，保存 `figure_image_url`，组卷 PDF 使用“OCR 题干 + 单独图形”组合，不再默认重复整张原题图。
 
-## 3. 当前最新阻塞
+## 3. 当前待闭环事项
 
-当前最新阻塞是 ASR 云端鉴权，不是前端录音、云存储上传、音频下载或内容安全问题。真机日志已证明录音文件可生成并上传，`asrTranscript` 可下载音频，失败发生在腾讯云 ASR SDK 签名校验阶段：
+当前待闭环有两类：一是最新图形分层处理还需要真机 / 云端复测；二是 ASR 云端鉴权仍未打通。ASR 不是前端录音、云存储上传、音频下载或内容安全问题。真机日志已证明录音文件可生成并上传，`asrTranscript` 可下载音频，失败发生在腾讯云 ASR SDK 签名校验阶段：
 
 ```text
 code: AuthFailure.SignatureFailure
@@ -661,3 +662,309 @@ requestId: 7e8be012-53a5-4d77-9ebd-4dd11b2d1329
 2. 确认页点击“选取图形”，只框住图形区域并保存。
 3. 未选图形直接点“确认题型”时，含图关键词题目应弹窗提醒先选图形。
 4. 生成 PDF，确认显示为识别题干加单独图形，不重复整张原题图。
+
+## 26. 图形分层处理当前收口
+更新时间：2026-05-27 20:31
+
+本地依据：
+- 最新本地提交：`d22dad5 checkpoint: manual figure selection flow`。
+- 当前仓库未配置 git remote；本次进度按本地 git 与工作树确认。
+- 工作树当前无未提交差异。
+
+当前结论：
+- 图形题处理已经从“整张题图混排”改为“题干 OCR 文本 + 单独图形”的分层方案。
+- 新题录入时，确认页负责展示“选取图形 / 重选图形”入口；含图关键词题目在保存前会提醒用户先单独选图形，但允许用户选择仍然保存。
+- 图形裁剪页在 `mode=figure` 下只保存用户框选的图形区域，不触发 OCR；当前默认由用户手动拖动四边框选，不再把自动识别图形作为主流程。
+- 错题保存时写入 `figure_image_url`；旧题可从题库卡片进入“补图形 / 重裁图形”，并通过 `updateQuestionFigure` 云函数补写该字段。
+- PDF 生成只读取独立图形字段：优先兼容 `figure_image_url`、`figureImageUrl`、`figure_file_id`；没有单独图形时提示“未单独裁剪图形区域”，不再回退展示整张 `image_url`。
+- 费曼复述页优先展示 `question.figure_image_url`，没有时才回退整题图，保证复述阶段仍能看到必要图形。
+
+已完成代码链路：
+- `miniprogram/pages/intake/confirm/index.js` / `index.ts` / `index.wxml` / `index.wxss`：图形区域提示、选取入口、保存前提醒、`figure_image_url` 随错题保存。
+- `miniprogram/pages/intake/crop/index.js` / `index.ts` / `index.wxml` / `index.wxss`：图形模式、四边框选、图形上传、旧题补图形回写。
+- `cloudfunctions/uploadQuestion/index.js`：保存新题时写入可选 `figure_image_url`。
+- `cloudfunctions/updateQuestionFigure/*`：新增旧题图形更新云函数。
+- `cloudfunctions/generatePdf/index.js`：PDF 图文分层，题干 / 作答区在左，独立图形在右；不再默认嵌入整题图。
+- `miniprogram/pages/library/index.*`：题库卡片展示图形保存状态，并提供补图形 / 重裁图形入口。
+- `miniprogram/pages/feynman/stage/index.wxml` / `index.wxss`：复述页优先展示独立图形。
+- `miniprogram/types/schema.ts`、`miniprogram/types/intake.ts`、`miniprogram/services/question.ts`：补齐 `figure_image_url` / `figureImageUrl` 类型与服务字段。
+
+已验证：
+- `node --check miniprogram/pages/intake/confirm/index.js`
+- `node --check miniprogram/pages/intake/crop/index.js`
+- `node --check cloudfunctions/uploadQuestion/index.js`
+- `node --check cloudfunctions/updateQuestionFigure/index.js`
+- `node --check cloudfunctions/generatePdf/index.js`
+- `node --check miniprogram/pages/library/index.js`
+
+待真机 / 云端复测：
+1. 重新编译小程序，并部署 `uploadQuestion`、`updateQuestionFigure`、`generatePdf`。
+2. 新录入一条含几何 / 集合 / 坐标图的题，完成 OCR 后点击“选取图形”，只框住图形区域并保存。
+3. 未选图形时直接确认题型，确认含图题会弹窗提醒先选图形。
+4. 保存后进入题库，确认卡片显示已保存单独图形。
+5. 对旧题点击“补图形 / 重裁图形”，确认能通过 `updateQuestionFigure` 写回 `figure_image_url`。
+6. 重新组卷生成 PDF，确认每题只显示 OCR 题干 + 单独图形，且图形位于题目右侧，不重复整张原题图。
+
+## 27. 三角形符号与 PDF 图形对齐修复
+更新时间：2026-05-27 20:45
+
+触发反馈：
+- OCR / PDF 中三角形符号不能稳定识别，`triangle ABC`、`\triangle ABC`、`Delta ABC`、`∆ABC`、`ΔABC` 等格式需要统一成 `△ABC`。
+- 有图形的题目，PDF 中图形需要统一放在题干右侧，并与题干首行平齐。
+
+已完成：
+- `cloudfunctions/ocrQuestion/textNormalize.js`：补齐 `triangle`、`bigtriangleup`、`bigtriangle`、`texttriangle`、`Delta`、`∆`、`Δ` 到 `△` 的归一化；同时修复 `angle` 规则误匹配 `triangle` 后半段导致 `tri∠` 的问题。
+- `cloudfunctions/ocrQuestion/textNormalize.js`：补齐 `三角 形 A B C`、`△ A B C`、`△ABC`、`∠ABC` 等几何字母紧凑规则。
+- `cloudfunctions/generatePdf/index.js`：PDF 文本端同步三角形符号兜底，旧题库无需重新 OCR 也能在 PDF 中显示为 `△ABC`。
+- `cloudfunctions/generatePdf/index.js`：PDF 图形右侧排版从“相对题干下移一行”改为图形顶边与题干首行平齐。
+
+已验证：
+- `node --check cloudfunctions/ocrQuestion/textNormalize.js`
+- `node --check cloudfunctions/generatePdf/index.js`
+- 本地样例验证：`triangle A B C`、`\triangle ABC`、`Delta A B C`、`∆ A B C`、`ΔABC` 均归一为 `△ABC`；`angle A B C` 与 `\angle ABC` 均归一为 `∠ABC`；`求证: triangle ABE cong triangle FCB` 归一为 `求证：△ABE≌△FCB`。
+
+待真机 / 云端复测：
+1. 重新部署 `ocrQuestion` 与 `generatePdf`。
+2. 用包含三角形符号的题重新 OCR，确认确认页题干显示为 `△ABC`。
+3. 用历史题库里包含 `triangle` / `Delta` 文本的题直接组卷，确认 PDF 端也能兜底显示 `△ABC`。
+4. 生成含单独图形的 PDF，确认图形位于题干右侧且顶边与题干首行平齐。
+
+## 28. PDF 本地验证测试
+更新时间：2026-05-28 00:20
+
+本次目标：
+- 接上最新进度，优先验证 PDF 图文分层、三角形/角符号兜底和图形右侧对齐。
+- 当前仓库仍未配置 git remote，因此“最新进度”以本地 `master` 与工作树为准。
+
+本次发现并修复：
+- PDF 端已能把 `triangle` / `Delta` 等归一为 `△`，但历史题库若含 `angle A B C`，PDF 端原本不会兜底为 `∠ABC`。
+- 已在 `cloudfunctions/generatePdf/index.js` 补齐 PDF 文本端 `\angle` / `angle` 到 `∠` 的归一化，保证历史 OCR 文本直接组卷时也能修正角符号。
+
+已验证：
+- `node --check cloudfunctions/ocrQuestion/textNormalize.js`
+- `node --check cloudfunctions/generatePdf/index.js`
+- OCR 归一化样例通过：`triangle A B C`、`\triangle ABC`、`Delta A B C`、`∆ A B C`、`ΔABC` 均输出 `△ABC`；`angle A B C`、`\angle ABC` 均输出 `∠ABC`；`求证: triangle ABE cong triangle FCB` 输出 `求证：△ABE≌△FCB`。
+- PDF mock 验证通过：`normalizeMathDisplayText` 将 `Delta A B C`、`triangle DEF`、`∆GHI`、`ΔJKL`、`angle A B C`、`x^2` 分别兜底为 `△ABC`、`△DEF`、`△GHI`、`△JKL`、`∠ABC`、`x²`。
+- PDF mock 验证通过：生成内存 PDF buffer，确认 `%PDF-1.4` header、`xref`、`/XObject` 图片资源和 `%%EOF` 均存在。
+- PDF mock 验证通过：含 `figure_image_url` 的题目图形被放到右侧，坐标为 `imageX=365`，并满足 `imageY = block.y - imagePlacement.height`，即图形顶边与题干首行平齐。
+- PDF mock 验证通过：旧题有 `image_url` 但没有独立图形字段时，PDF 题目行会出现“图形参考：未单独裁剪图形区域”，不会回退嵌入整张原题图。
+
+未完成 / 待真机云端复测：
+1. 重新部署 `ocrQuestion` 与 `generatePdf`。
+2. 用包含 `triangle` / `Delta` / `angle` 的真实题重新 OCR，确认确认页和 PDF 均显示为 `△ABC` / `∠ABC`。
+3. 用含单独图形的真实题生成 PDF，确认微信预览里图形在题干右侧且顶边与首行平齐。
+4. 用旧题库中没有 `figure_image_url` 的题生成 PDF，确认只显示“未单独裁剪图形区域”，不重复整张原题图。
+5. 本地尝试写出样例 PDF 到 `D:\tmp` 时遇到 `EPERM`，因此本轮只完成内存 PDF buffer 结构验证；真机预览仍是最终验收依据。
+
+## 29. CloudBase AI 替代 DeepSeek 接入
+更新时间：2026-05-28 00:55
+
+触发背景：
+- 用户确认 CloudBase / 混元大模型资源当前到年底可免费使用，期望替代 DeepSeek，降低外部 API Key、出站网络和额度成本。
+- 小程序原生初始化已使用当前云环境 `cloud1-d5ga1grol18340e23`；前端 `wx.cloud.init` 不需要额外调整。
+
+本次实现：
+- `cloudfunctions/aiSocratic/deepseek.js`：改为可切换模型 provider，默认优先调用 CloudBase AI，使用 `@cloudbase/node-sdk` 的 `app.ai().createModel(...).generateText(...)`。
+- `cloudfunctions/aiSocratic/deepseek.js`：默认 provider 为 `cloudbase`，默认模型为 `hy3-preview`；可通过环境变量 `CLOUDBASE_AI_PROVIDER`、`CLOUDBASE_AI_MODEL`、`AI_PROVIDER` 调整。
+- `cloudfunctions/aiSocratic/deepseek.js`：保留 DeepSeek 调用作为回退；当 CloudBase AI 失败且存在 `DEEPSEEK_API_KEY` 时自动 fallback 到 DeepSeek。设置 `AI_DISABLE_FALLBACK=1` 可关闭回退。
+- `cloudfunctions/judgeFeynman/index.js`：费曼裁判同样接入 CloudBase AI provider，避免苏格拉底拆解和裁判链路使用不同模型来源。
+- `cloudfunctions/aiSocratic/package.json` / `cloudfunctions/judgeFeynman/package.json`：新增 `@cloudbase/node-sdk` 依赖。
+- 云函数业务入口未改：前端仍调用 `aiSocratic`、`judgeFeynman`，保留登录校验、内容安全、缓存、题目归属校验和 AI 额度扣减链路。
+
+当前默认行为：
+- 不设置环境变量时，优先走 CloudBase AI：`CLOUDBASE_AI_PROVIDER=cloudbase`、`CLOUDBASE_AI_MODEL=hy3-preview`。
+- 如需强制继续使用 DeepSeek，可设置 `AI_PROVIDER=deepseek` 并保留 `DEEPSEEK_API_KEY`。
+- 如需按用户前端示例切换到 `hunyuan-v3` provider，可在云函数环境变量中设置 `CLOUDBASE_AI_PROVIDER=hunyuan-v3`、`CLOUDBASE_AI_MODEL=hy3-preview` 后复测。
+
+已验证：
+- `node --check cloudfunctions/aiSocratic/deepseek.js`
+- `node --check cloudfunctions/aiSocratic/index.js`
+- `node --check cloudfunctions/judgeFeynman/index.js`
+- 本地 fallback 验证：`AI_PROVIDER=deepseek` 且无 `DEEPSEEK_API_KEY` 时，`generateSocraticSteps` 可返回本地兜底三段提示，并通过 `validateSteps`。
+
+待云端验证：
+1. 在微信开发者工具中为 `aiSocratic`、`judgeFeynman` 安装依赖并重新上传部署。
+2. 确认云环境已开通 AI+，并可使用 `hy3-preview`。
+3. 部署后用真实错题调用 `aiSocratic`，确认返回可解析 JSON，字段为 `knowledge_point`、`breakthrough`、`pitfall`。
+4. 用真实费曼复述调用 `judgeFeynman`，确认返回可解析 JSON，字段为 `is_passed`、`feedback`。
+5. 若 CloudBase AI 云函数侧 provider 名称与前端示例要求不一致，优先通过环境变量尝试 `CLOUDBASE_AI_PROVIDER=hunyuan-v3`。
+
+## 30. 多小题识别与分行处理
+更新时间：2026-05-28 01:25
+
+触发背景：
+- 初三阶段大题常见 3-4 个小问，当前系统此前只把整道题作为一段 `ocr_content` 处理，AI、费曼、PDF 都无法区分小问。
+- 用户要求小问要单独起一行，便于后续分开处理。
+
+本次实现：
+- 新增小题识别工具：`miniprogram/utils/subQuestions.js` 与 `cloudfunctions/uploadQuestion/subQuestions.js`。
+- 支持识别常见编号：`（1）`、`(1)`、`1.`、`1．`、`1、`、`①②③`、中文数字 `（一）` 等。
+- 小问识别不再只看编号，还会做语义判定：只有编号段包含“求、证明、求证、作图、画出、判断、说明、计算、写出、求长度/面积/数量/坐标/解析式”等作答意图时，才会进入 `sub_questions`。
+- 如果编号段只是提供条件，如 `（1）AB=AC`、`（2）AD⊥BC`、`（3）点D在BC上`，不会被当成小问；这些内容仍保留在公共题干里。
+- 确认页 OCR 文本变化时实时识别 `subQuestions`，并显示“已识别 X 个小问，保存时会单独成行”。
+- `uploadQuestion` 保存时自动兜底识别 `sub_questions`，并把 `ocr_content` 格式化为公共题干 + 每小问单独一行。
+- 类型层新增 `SubQuestion` 与 `Question.sub_questions`。
+- `aiSocratic` 调用时带入小题清单，prompt 会提示模型优先围绕多小问的共同入口或具体小问来生成提示。
+- `judgeFeynman` 调用时带入小题清单，允许学生只讲其中一小问时也能按该小问入口裁判。
+- `generatePdf` 在存在 `sub_questions` 时按小问逐行输出：公共题干作为题目首行，小问用 `（1）...`、`（2）...` 单独换行。
+
+已验证：
+- `node --check miniprogram/utils/subQuestions.js`
+- `node --check cloudfunctions/uploadQuestion/subQuestions.js`
+- `node --check miniprogram/pages/intake/confirm/index.js`
+- `node --check cloudfunctions/uploadQuestion/index.js`
+- `node --check cloudfunctions/generatePdf/index.js`
+- `node --check cloudfunctions/aiSocratic/deepseek.js`
+- `node --check cloudfunctions/aiSocratic/index.js`
+- `node --check cloudfunctions/judgeFeynman/index.js`
+- `node --check miniprogram/pages/analyze/socratic/index.js`
+- `node --check miniprogram/pages/feynman/stage/index.js`
+- 本地样例验证：`（1）求...（2）证明...（3）求...`、`①求...②求...③当...求...`、`1. AB=AC 2. D为BC中点 3. 求证... 4. 求...` 均符合预期；纯条件编号不会被拆成小问，真正要求作答的小问会单独成行。
+
+当前边界：
+- 目前不会把多小问拆成多条独立错题记录，仍然是一道大题一条记录，只是在记录内保留 `sub_questions`。
+- 当前确认页只展示识别结果，不支持逐小问勾选“只错第几问”；后续可加选择状态，让 AI、复习、PDF 只围绕勾选小问。
+- 对 OCR 把编号识别丢失、作答动词识别错误或条件/问题混排严重错乱的情况，仍需用户在确认页手动补成 `（1）求...（2）证明...` 这类格式。
+
+待真机 / 云端复测：
+1. 重新编译小程序，部署 `uploadQuestion`、`aiSocratic`、`judgeFeynman`、`generatePdf`。
+2. 录入一张含 3-4 个小问的初三解答题，确认页应显示已识别小问列表。
+3. 保存后检查题库与本地 latest question 是否带 `sub_questions`。
+4. 进入苏格拉底拆解，确认提示能围绕多小问共同入口或具体小问展开。
+5. 进入费曼裁判，确认只讲某一小问时反馈仍合理。
+6. 生成 PDF，确认每小问独立换行，便于学生分开作答。
+
+## 31. 选择题选项 A/B/C/D 分行处理
+更新时间：2026-05-28 01:45
+
+触发背景：
+- 选择题 OCR 经常把题干和 `A/B/C/D` 选项挤成一段，确认页、AI 和 PDF 难以区分题干与候选答案。
+- 用户要求选项 `A/B/C/D` 单独列为一行，便于区分。
+
+本次实现：
+- 新增选项识别工具：`miniprogram/utils/questionOptions.js` 与 `cloudfunctions/uploadQuestion/questionOptions.js`。
+- 支持识别 `A. B. C. D.`、`A．B．C．D．`、`A、B、C、D、`，同时兼容小写 `a/b/c/d`。
+- 确认页 OCR 文本变化时实时识别 `options`，并展示“已识别 X 个选项，保存时会单独成行”。
+- `uploadQuestion` 保存选择题时自动兜底识别 `options`，并把 `ocr_content` 格式化为题干 + 选项逐行。
+- 类型层新增 `QuestionOption` 与 `Question.options`。
+- `aiSocratic` 和 `judgeFeynman` 会把选项清单传给模型，prompt 明确说明 A/B/C/D 是候选答案，不要当作题干条件。
+- `generatePdf` 在选择题存在 `options` 时按选项逐行输出。
+
+已验证：
+- `node --check miniprogram/utils/questionOptions.js`
+- `node --check cloudfunctions/uploadQuestion/questionOptions.js`
+- `node --check miniprogram/pages/intake/confirm/index.js`
+- `node --check cloudfunctions/uploadQuestion/index.js`
+- `node --check cloudfunctions/generatePdf/index.js`
+- `node --check cloudfunctions/aiSocratic/deepseek.js`
+- `node --check cloudfunctions/aiSocratic/index.js`
+- `node --check cloudfunctions/judgeFeynman/index.js`
+- `node --check miniprogram/pages/analyze/socratic/index.js`
+- `node --check miniprogram/pages/feynman/stage/index.js`
+- 本地样例验证：`A. ... B. ... C. ... D. ...`、`a、... b、... c、... d、...` 可识别并格式化为每个选项单独一行；普通题干中的 `AB=AC` 不会误识别为选项。
+
+待真机 / 云端复测：
+1. 重新编译小程序，部署 `uploadQuestion`、`aiSocratic`、`judgeFeynman`、`generatePdf`。
+2. 录入一张选择题，确认页应显示选项列表。
+3. 手动修改 OCR 文本中的 A/B/C/D，确认选项列表实时刷新。
+4. 保存后检查题库题干是否已经按选项分行。
+5. 生成 PDF，确认 A/B/C/D 各独立一行。
+
+## 32. PDF 题干图形改为右下方
+更新时间：2026-05-28 01:55
+
+触发背景：
+- 用户要求题干中的独立图形不要放在题干首行右侧，而是放在题干右下方，更贴近真实试卷中“文字题干 + 右下图形”的版式。
+
+本次实现：
+- `cloudfunctions/generatePdf/index.js`：新增图形右下方锚点计算，根据题干文本行数计算题干底部位置，再将图形放到题干区域右下侧。
+- `cloudfunctions/generatePdf/index.js`：保留 `imageX=365` 的右侧列位置，仅调整 `imageY`，避免影响已有左右分栏排版。
+- `cloudfunctions/generatePdf/index.js`：图形位置仍受页面底部 `70pt` 保护，不会越出页面底部。
+
+已验证：
+- `node --check cloudfunctions/generatePdf/index.js`
+- PDF mock 排版验证：同一题中图形 `imageY` 已低于原先“顶边与题干首行平齐”的位置，落到题干右下侧；示例输出 `imageY=634`，原首行对齐位置 `topAlignedY=648`。
+
+待真机 / 云端复测：
+1. 重新部署 `generatePdf`。
+2. 用含独立图形的几何题生成 PDF，确认图形位于题干右下方，不遮挡题干和作答区。
+3. 用多小问题和选择题各生成一次 PDF，确认新图形位置不会影响小问/选项分行。
+
+## 33. 几何弧线/射线符号与图形字母噪声清理
+更新时间：2026-05-28 02:05
+
+触发背景：
+- OCR 会把几何符号识别为 LaTeX 文本，例如 `\overrightarrow{AB}` 未转成可读的射线/弧线表达。
+- OCR 题干有时会把图形中的点字母单独识别进文本，例如单独一行 `A B C D`，导致题干出现多余字符。
+
+本次实现：
+- `cloudfunctions/ocrQuestion/textNormalize.js`：新增几何符号归一化：
+  - `\overrightarrow{AB}` / `\overleftarrow{AB}` -> `射线AB`
+  - `\overleftrightarrow{AB}` -> `直线AB`
+  - `\overline{AB}` -> `线段AB`
+  - `\widehat{AB}` / `\overarc{AB}` / `\arc{AB}` / `\overset{\frown}{AB}` -> `弧AB`
+- `cloudfunctions/ocrQuestion/textNormalize.js`：新增独立图形字母行清理，删除类似 `A B C D` 这种整行只包含图形点字母的 OCR 噪声。
+- `cloudfunctions/generatePdf/index.js`：同步 PDF 端兜底归一化和噪声清理，保证历史题库无需重新 OCR 也能在 PDF 中得到较干净的文本。
+- 清理规则保留正文语义，例如 `连接 A B。` 会保留并紧凑为 `连接AB。`；选择题选项 `A.` / `B.` 不会被当成图形字母噪声删除。
+
+已验证：
+- `node --check cloudfunctions/ocrQuestion/textNormalize.js`
+- `node --check cloudfunctions/ocrQuestion/index.js`
+- `node --check cloudfunctions/generatePdf/index.js`
+- OCR 样例验证：`已知\overrightarrow{AB}与\overline{CD}，求\widehat{EF}的长度。\nA B C D\n连接 A B。` -> `已知射线AB与线段CD，求弧EF的长度。\n连接AB。`
+- PDF 端同样样例验证通过，历史文本也能兜底显示 `射线AB`、`线段CD`、`弧EF` 并去掉独立字母行。
+
+待真机 / 云端复测：
+1. 重新部署 `ocrQuestion` 与 `generatePdf`。
+2. 用包含弧、射线、线段符号的几何题重新 OCR，确认确认页题干显示为 `弧AB` / `射线AB` / `线段AB`。
+3. 用图形中点字母较多的几何题 OCR，确认题干不再夹入单独的 `A B C D` 噪声行。
+4. 生成 PDF，确认旧题库中的相关 LaTeX 文本也能被兜底修正。
+
+## 34. 费曼提交裁判 loading 卡住排查
+更新时间：2026-05-28 20:55
+
+触发背景：
+- 真机/开发者工具中点击“提交裁判”后按钮一直 loading，看起来没有真正提交完成。
+
+定位结论：
+- 前端确定问题：`judgeFeynman` 云函数如果正常返回 `{ ok: false }`，原逻辑只 `showToast` 和 `return`，没有执行 `this.setData({ isSubmitting: false })`，因此按钮会一直处于 loading。
+- 云端潜在问题：CloudBase AI 接入后默认 provider 如果仍为 `cloudbase`，可能和当前可用示例 `createModel("hunyuan-v3") + model: "hy3-preview"` 不一致；另外云函数若未“云端安装依赖”部署，`@cloudbase/node-sdk` 会缺失并导致裁判失败。
+
+本次修复：
+- `miniprogram/pages/feynman/stage/index.js` / `index.ts`：裁判返回业务失败时立即清除 `isSubmitting`，避免 `{ ok: false }` 分支永久 loading。
+- `miniprogram/pages/feynman/stage/index.js` / `index.ts`：新增 30 秒客户端保护，云函数长时间无响应时提示“裁判超时，请查看云函数日志”，并解除按钮 loading。
+- `cloudfunctions/judgeFeynman/index.js` 与 `cloudfunctions/aiSocratic/deepseek.js`：默认 CloudBase AI provider 改为 `hunyuan-v3`，模型保持 `hy3-preview`，默认 SDK timeout 从 60 秒降为 20 秒。
+
+已验证：
+- `node --check miniprogram/pages/feynman/stage/index.js`
+- `node --check cloudfunctions/judgeFeynman/index.js`
+- `node --check cloudfunctions/aiSocratic/deepseek.js`
+
+待真机 / 云端复测：
+1. 在微信开发者工具中重新上传部署 `aiSocratic` 和 `judgeFeynman`，选择“云端安装依赖”。
+2. 进入真实错题的费曼页，手动输入一段复述后提交裁判。
+3. 若仍提示失败或超时，优先查看 `judgeFeynman` 云函数日志，确认是否是 AI+ 权限、`hunyuan-v3` provider、`hy3-preview` model 或依赖安装问题。
+
+## 35. PDF 题干与图形同题块排版修复
+更新时间：2026-05-28 21:15
+
+触发背景：
+- PDF 中含图题出现上下两题图形重叠，且图形与题干关系不符合预期；正常应是同一题块内题干在上，图形在题干下方。
+
+定位结论：
+- `generatePdf` 此前把图形按“题干右下方”绘制，但题块高度估算只取 `max(文字高度, 图片高度)`。
+- 对多行题干来说，真实占用应至少包含“题干高度 + 图片高度 + 间距”。旧估算低估了题块高度，导致下一题提前开始，造成上下题图形重叠。
+
+本次修复：
+- `cloudfunctions/generatePdf/index.js`：含图题文字恢复正常行宽，题干不再为了右侧图片被压窄。
+- `cloudfunctions/generatePdf/index.js`：图形位置改为题干行结束后的右下区域，即题干在图形上方。
+- `cloudfunctions/generatePdf/index.js`：题块高度估算改为把题干行数、图形高度和间距计入，避免下一题压到上一题图形。
+
+已验证：
+- `node --check cloudfunctions/generatePdf/index.js`
+- 本地布局探针验证：3 行题干、150pt 图形时，下一题起始位置在图形底部下方 22pt，不再重叠。
+
+待真机 / 云端复测：
+1. 重新部署 `generatePdf`。
+2. 用连续两道含独立图形的题生成 PDF，确认两题图形不重叠。
+3. 确认每道题中题干位于图形上方，图形仍属于同一题块，不跑到下一题区域。

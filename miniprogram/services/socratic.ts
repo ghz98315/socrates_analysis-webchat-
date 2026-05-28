@@ -1,4 +1,4 @@
-import type { SocraticSteps } from "../types/schema";
+import type { QuestionOption, SocraticSteps, SubQuestion } from "../types/schema";
 import { appConfig, hasCloudEnv } from "../config/index";
 import { callCloudFunction } from "./cloud";
 
@@ -14,16 +14,26 @@ export const socraticStepMeta: Array<{ key: keyof SocraticSteps; title: string; 
   { key: "pitfall", title: "防错检查", label: "03", buttonText: "揭晓防错检查" }
 ];
 
-export async function requestSocraticSteps(questionId: string, ocrContent: string): Promise<SocraticSteps> {
+export async function requestSocraticSteps(
+  questionId: string,
+  ocrContent: string,
+  subQuestions: SubQuestion[] = [],
+  options: QuestionOption[] = []
+): Promise<SocraticSteps> {
   if (!hasCloudEnv() && appConfig.useMockWhenCloudUnavailable) {
     return createMockSteps();
   }
 
-  const response = await callCloudFunction<SocraticSteps, { questionId: string; ocrContent: string }>({
+  const response = await callCloudFunction<
+    SocraticSteps,
+    { questionId: string; ocrContent: string; subQuestions: SubQuestion[]; options: QuestionOption[] }
+  >({
     name: "aiSocratic",
     data: {
       questionId,
-      ocrContent
+      ocrContent,
+      subQuestions,
+      options
     },
     allowMock: true
   });

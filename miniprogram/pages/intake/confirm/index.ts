@@ -3,6 +3,8 @@ import type { OcrQuestionResult, QuestionStatus, QuestionType } from "../../../t
 import { getCropDraft } from "../../../services/intake";
 import { questionTypeOptions, recognizeQuestion } from "../../../services/ocr";
 import { uploadQuestion } from "../../../services/question";
+const { detectSubQuestions, formatQuestionWithSubQuestions } = require("../../../utils/subQuestions");
+const { detectQuestionOptions, formatQuestionWithOptions } = require("../../../utils/questionOptions");
 
 Page({
   data: {
@@ -19,6 +21,8 @@ Page({
     } as CropDraft,
     ocrResult: null as OcrQuestionResult | null,
     ocrContent: "",
+    subQuestions: [] as Array<{ label: string; content: string }>,
+    options: [] as Array<{ label: string; content: string }>,
     questionType: 3 as QuestionType,
     questionTypeOptions
   },
@@ -724,6 +728,8 @@ Page({
       this.setData({
         ocrResult: result,
         ocrContent: result.ocr_content,
+        subQuestions: detectSubQuestions(result.ocr_content),
+        options: detectQuestionOptions(result.ocr_content),
         questionType: result.question_type
       });
     } catch (error) {
@@ -736,8 +742,11 @@ Page({
     }
   },
   handleOcrInput(event: WechatMiniprogram.Input) {
+    const content = event.detail.value;
     this.setData({
-      ocrContent: event.detail.value
+      ocrContent: content,
+      subQuestions: detectSubQuestions(content),
+      options: detectQuestionOptions(content)
     });
   },
   handleTypeChange(event: WechatMiniprogram.BaseEvent) {
@@ -756,7 +765,13 @@ Page({
     });
   },
   async saveQuestion(data: { draft: CropDraft; ocrContent: string; questionType: QuestionType }, status: QuestionStatus) {
-    const content = data.ocrContent.trim();
+    const detectedSubQuestions = detectSubQuestions(data.ocrContent);
+    const currentData = this.data as { subQuestions: Array<{ label: string; content: string }>; options: Array<{ label: string; content: string }> };
+    const subQuestions = currentData.subQuestions && currentData.subQuestions.length ? currentData.subQuestions : detectedSubQuestions;
+    const detectedOptions = detectQuestionOptions(data.ocrContent);
+    const options = currentData.options && currentData.options.length ? currentData.options : detectedOptions;
+    const contentWithOptions = Number(data.questionType) === 1 ? formatQuestionWithOptions(data.ocrContent, options) : data.ocrContent;
+    const content = formatQuestionWithSubQuestions(contentWithOptions, subQuestions);
     if (!content) {
       wx.showToast({
         title: "请先确认题干文本",
@@ -775,6 +790,8 @@ Page({
         image_url: data.draft.fileId,
         figure_image_url: data.draft.figureImageUrl || "",
         ocr_content: content,
+        sub_questions: subQuestions,
+        options,
         question_type: data.questionType,
         subject: "math",
         status

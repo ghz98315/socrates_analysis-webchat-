@@ -22,6 +22,8 @@ export interface Question {
   image_url: string;
   figure_image_url?: string;
   ocr_content: string;
+  sub_questions?: SubQuestion[];
+  options?: QuestionOption[];
   question_type: QuestionType;
   subject: Subject;
   status: QuestionStatus;
@@ -29,6 +31,16 @@ export interface Question {
   anti_mistake_action: string;
   ai_steps_cache: string[];
   created_at: number;
+}
+
+export interface SubQuestion {
+  label: string;
+  content: string;
+}
+
+export interface QuestionOption {
+  label: string;
+  content: string;
 }
 
 export interface ReviewLog {
@@ -56,6 +68,7 @@ export interface FeynmanJudgeResult {
 export interface JudgeFeynmanPayload {
   questionId: string;
   ocrContent: string;
+  subQuestions?: SubQuestion[];
   transcript: string;
 }
 
@@ -116,6 +129,8 @@ export interface UploadQuestionPayload {
   image_url: string;
   figure_image_url?: string;
   ocr_content: string;
+  sub_questions?: SubQuestion[];
+  options?: QuestionOption[];
   question_type: QuestionType;
   subject: Subject;
   status: QuestionStatus;
