@@ -1,14 +1,30 @@
 <view class="page home-page">
-  <view class="hero card">
+  <view class="home-topbar">
     <view>
+      <view class="page-title">错题攻克营</view>
+      <view class="page-subtitle">录题、复习、组卷从这里开始</view>
+    </view>
+    <button class="help-button" bindtap="handleHelp">?</button>
+  </view>
+
+  <view class="hero">
+    <view class="hero-copy">
       <text class="eyebrow">今日待击破</text>
       <view class="hero-count">{{todayCount}}</view>
       <text class="page-subtitle">按计划复习，不直接看答案</text>
     </view>
     <button class="scan-button" bindtap="handleIntake">
-      <text class="scan-icon">📷</text>
+      <text class="scan-icon">+</text>
       <text>录入错题</text>
     </button>
+  </view>
+
+  <view class="feedback-reward card" bindtap="handleFeedback">
+    <view class="feedback-reward-main">
+      <text class="feedback-reward-pill">提建议 +20 次</text>
+      <text class="feedback-reward-title">发现不好用？提交有效建议领 AI 额度</text>
+    </view>
+    <text class="feedback-reward-arrow">›</text>
   </view>
 
   <view class="section-title">复习进度</view>
@@ -33,5 +49,9 @@
     </view>
     <text class="question-text">{{item.ocr_content}}</text>
     <text class="action-text">{{item.anti_mistake_action}}</text>
+  </view>
+  <view class="empty-card card" wx:if="{{todayQuestions.length === 0}}">
+    <text class="empty-title">今天暂无待复习错题</text>
+    <text class="empty-text">新错题会按 1、3、7、15 天自动进入这里。</text>
   </view>
 </view>

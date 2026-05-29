@@ -1,0 +1,52 @@
+<view class="page help-page">
+  <view class="page-title">使用说明</view>
+  <view class="page-subtitle">按这个顺序使用，错题会进入完整复习闭环。</view>
+
+  <view class="guide-card card">
+    <text class="guide-index">01</text>
+    <view class="guide-content">
+      <text class="guide-title">录入错题</text>
+      <text class="guide-text">拍照或从相册选择图片，裁剪到题目区域后识别。确认页可以手动修正题干和题型。</text>
+    </view>
+  </view>
+
+  <view class="guide-card card">
+    <text class="guide-index">02</text>
+    <view class="guide-content">
+      <text class="guide-title">单独选图形</text>
+      <text class="guide-text">几何题、集合题、坐标题建议点击“选取图形”，只框住图形。生成 PDF 时会把题干和图形组合在同一题块。</text>
+    </view>
+  </view>
+
+  <view class="guide-card card">
+    <text class="guide-index">03</text>
+    <view class="guide-content">
+      <text class="guide-title">看提示，不看答案</text>
+      <text class="guide-text">苏格拉底拆解只给考点、第一步入口和防错检查，帮助你找到卡点，不直接给完整答案。</text>
+    </view>
+  </view>
+
+  <view class="guide-card card">
+    <text class="guide-index">04</text>
+    <view class="guide-content">
+      <text class="guide-title">费曼复述</text>
+      <text class="guide-text">复述时讲清考点、条件怎么转化、第一步先做什么。裁判通过后会更新复习记录。</text>
+    </view>
+  </view>
+
+  <view class="guide-card card">
+    <text class="guide-index">05</text>
+    <view class="guide-content">
+      <text class="guide-title">组卷打印</text>
+      <text class="guide-text">在题库中加入组卷篮，生成空白卷或答案卷。含图题会优先使用单独保存的图形。</text>
+    </view>
+  </view>
+
+  <view class="faq-card card">
+    <text class="faq-title">常见情况</text>
+    <text class="faq-text">OCR 不准：在确认页直接修改。</text>
+    <text class="faq-text">图形缺失：回到题库补图形。</text>
+    <text class="faq-text">裁判超时：重新部署云函数后查看 judgeFeynman 日志。</text>
+    <text class="faq-text">PDF 排版异常：重新部署 generatePdf 后再生成。</text>
+  </view>
+</view>

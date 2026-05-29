@@ -1,4 +1,5 @@
 const printCartKey = "library.printCart";
+const questionListKey = "question.list";
 
 function typeLabel(type) {
   if (Number(type) === 1) {
@@ -89,6 +90,7 @@ Page({
           return;
         }
 
+        wx.setStorageSync(questionListKey, result.data.questions);
         this.setData({
           questions: result.data.questions.map(toView)
         });
@@ -199,6 +201,7 @@ Page({
     const cart = this.data.cart.map(updateQuestion);
 
     savePrintCart(cart);
+    wx.setStorageSync(questionListKey, questions);
     this.setData({
       questions,
       cart,

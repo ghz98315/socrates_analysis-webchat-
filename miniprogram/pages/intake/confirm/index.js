@@ -3,8 +3,18 @@ const questionTypeOptions = [
   { label: "填空题", value: 2 },
   { label: "解答题", value: 3 }
 ];
+const questionListKey = "question.list";
 const { detectSubQuestions, formatQuestionWithSubQuestions } = require("../../../utils/subQuestions");
 const { detectQuestionOptions, formatQuestionWithOptions } = require("../../../utils/questionOptions");
+
+function mergeQuestionList(question) {
+  if (!question || !question._id) {
+    return;
+  }
+  const list = wx.getStorageSync(questionListKey) || [];
+  const next = [question, ...list.filter((item) => item && item._id !== question._id)];
+  wx.setStorageSync(questionListKey, next);
+}
 
 Page({
   data: {
@@ -24,7 +34,8 @@ Page({
     subQuestions: [],
     options: [],
     questionType: 3,
-    questionTypeOptions
+    questionTypeOptions,
+    showFigureSection: false
   },
 
   figureCanvas: null,
@@ -58,7 +69,10 @@ Page({
       wx.navigateBack();
       return;
     }
-    this.setData({ draft });
+    this.setData({
+      draft,
+      showFigureSection: this.shouldShowFigureSection(draft)
+    });
   },
 
   scheduleAutoExtractFigure() {
@@ -103,6 +117,13 @@ Page({
     }
     const text = `${this.data.ocrContent || ""} ${this.data.ocrResult && this.data.ocrResult.ocr_content || ""}`;
     return this.looksLikeFigureQuestion({ ocr_content: text });
+  },
+
+  shouldShowFigureSection(draft = this.data.draft, content = this.data.ocrContent) {
+    if (draft && (draft.figureImageUrl || draft.figureImagePath)) {
+      return true;
+    }
+    return Boolean(String(content || "").trim()) && this.looksLikeFigureQuestion({ ocr_content: content });
   },
 
   ensureFigureCanvas() {
@@ -729,7 +750,8 @@ Page({
             ocrContent: result.data.ocr_content,
             subQuestions: detectSubQuestions(result.data.ocr_content),
             options: detectQuestionOptions(result.data.ocr_content),
-            questionType: result.data.question_type || 3
+            questionType: result.data.question_type || 3,
+            showFigureSection: this.shouldShowFigureSection(this.data.draft, result.data.ocr_content)
           });
           return;
         }
@@ -758,7 +780,8 @@ Page({
     this.setData({
       ocrContent: content,
       subQuestions: detectSubQuestions(content),
-      options: detectQuestionOptions(content)
+      options: detectQuestionOptions(content),
+      showFigureSection: this.shouldShowFigureSection(this.data.draft, content)
     });
   },
 
@@ -824,6 +847,7 @@ Page({
 
         const question = result.data.question;
         wx.setStorageSync("question.latest", question);
+        mergeQuestionList(question);
 
         if (status === 0) {
           wx.showModal({

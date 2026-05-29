@@ -5,6 +5,16 @@ import { questionTypeOptions, recognizeQuestion } from "../../../services/ocr";
 import { uploadQuestion } from "../../../services/question";
 const { detectSubQuestions, formatQuestionWithSubQuestions } = require("../../../utils/subQuestions");
 const { detectQuestionOptions, formatQuestionWithOptions } = require("../../../utils/questionOptions");
+const questionListKey = "question.list";
+
+function mergeQuestionList(question: { _id?: string }): void {
+  if (!question?._id) {
+    return;
+  }
+  const list = (wx.getStorageSync(questionListKey) as Array<{ _id?: string }>) || [];
+  const next = [question, ...list.filter((item) => item && item._id !== question._id)];
+  wx.setStorageSync(questionListKey, next);
+}
 
 Page({
   data: {
@@ -24,7 +34,8 @@ Page({
     subQuestions: [] as Array<{ label: string; content: string }>,
     options: [] as Array<{ label: string; content: string }>,
     questionType: 3 as QuestionType,
-    questionTypeOptions
+    questionTypeOptions,
+    showFigureSection: false
   },
   figureCanvas: null as WechatMiniprogram.Canvas | null,
   figureCtx: null as WechatMiniprogram.CanvasRenderingContext.CanvasRenderingContext2D | null,
@@ -53,7 +64,10 @@ Page({
       wx.navigateBack();
       return;
     }
-    this.setData({ draft });
+    this.setData({
+      draft,
+      showFigureSection: this.shouldShowFigureSection(draft)
+    });
   },
   scheduleAutoExtractFigure() {
     return;
@@ -94,6 +108,12 @@ Page({
     const data = this.data as { ocrContent: string; ocrResult: OcrQuestionResult | null };
     const text = `${data.ocrContent || ""} ${data.ocrResult?.ocr_content || ""}`;
     return this.looksLikeFigureQuestion({ ocr_content: text } as OcrQuestionResult);
+  },
+  shouldShowFigureSection(draft = (this.data as { draft: CropDraft }).draft, content = (this.data as { ocrContent: string }).ocrContent): boolean {
+    if (draft?.figureImageUrl || draft?.figureImagePath) {
+      return true;
+    }
+    return Boolean(String(content || "").trim()) && this.looksLikeFigureQuestion({ ocr_content: content } as OcrQuestionResult);
   },
   ensureFigureCanvas(): Promise<void> {
     return Promise.reject(new Error("manual figure selection only"));
@@ -730,7 +750,8 @@ Page({
         ocrContent: result.ocr_content,
         subQuestions: detectSubQuestions(result.ocr_content),
         options: detectQuestionOptions(result.ocr_content),
-        questionType: result.question_type
+        questionType: result.question_type,
+        showFigureSection: this.shouldShowFigureSection(data.draft, result.ocr_content)
       });
     } catch (error) {
       wx.showToast({
@@ -746,7 +767,8 @@ Page({
     this.setData({
       ocrContent: content,
       subQuestions: detectSubQuestions(content),
-      options: detectQuestionOptions(content)
+      options: detectQuestionOptions(content),
+      showFigureSection: this.shouldShowFigureSection((this.data as { draft: CropDraft }).draft, content)
     });
   },
   handleTypeChange(event: WechatMiniprogram.BaseEvent) {
@@ -796,6 +818,7 @@ Page({
         subject: "math",
         status
       });
+      mergeQuestionList(question);
 
       if (status === 0) {
         wx.showModal({

@@ -9,10 +9,10 @@
   align-items: center;
   margin-top: 28rpx;
   padding: 0 28rpx;
-  border: 1rpx solid #eceef2;
+  border: 1rpx solid rgba(0, 0, 0, 0.05);
   border-radius: 24rpx;
   background: #ffffff;
-  color: #9aa1aa;
+  color: #1d1d1f;
   font-size: 26rpx;
 }
 
@@ -31,20 +31,20 @@
   justify-content: center;
   padding: 0 20rpx;
   border-radius: 999rpx;
-  background: #eef1f5;
-  color: #4f5964;
+  background: #f2f2f7;
+  color: #6e6e73;
   font-size: 23rpx;
   font-weight: 700;
 }
 
 .filter.active {
-  background: #e5f0ff;
-  color: #214f8b;
+  background: #e8f2ff;
+  color: #007aff;
 }
 
 .empty-card {
   padding: 36rpx 28rpx;
-  color: #8b939e;
+  color: #8e8e93;
   font-size: 26rpx;
 }
 
@@ -67,25 +67,25 @@
   justify-content: center;
   padding: 0 22rpx;
   border-radius: 999rpx;
-  background: #eef1f5;
-  color: #4f5964;
+  background: #f2f2f7;
+  color: #6e6e73;
   font-size: 24rpx;
   font-weight: 750;
 }
 
 .select-button.selected {
-  background: #101418;
+  background: #007aff;
   color: #ffffff;
 }
 
 .muted {
-  color: #8b939e;
+  color: #8e8e93;
   font-size: 24rpx;
 }
 
 .question-text {
   display: block;
-  color: #2f3742;
+  color: #2c2c2e;
   font-size: 28rpx;
 }
 
@@ -99,7 +99,7 @@
 .action-text {
   display: block;
   margin-top: 18rpx;
-  color: #196b3a;
+  color: #248a3d;
   font-size: 24rpx;
 }
 
@@ -112,12 +112,12 @@
 }
 
 .figure-status {
-  color: #8b939e;
+  color: #8e8e93;
   font-size: 24rpx;
 }
 
 .figure-status.ready {
-  color: #196b3a;
+  color: #248a3d;
 }
 
 .figure-button {
@@ -127,8 +127,8 @@
   justify-content: center;
   padding: 0 20rpx;
   border-radius: 999rpx;
-  background: #e5f0ff;
-  color: #214f8b;
+  background: #e8f2ff;
+  color: #007aff;
   font-size: 24rpx;
   font-weight: 700;
 }
@@ -143,8 +143,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 18rpx 0 28rpx;
-  border-radius: 999rpx;
-  background: #101418;
+  border-radius: 30rpx;
+  background: rgba(29, 29, 31, 0.92);
   color: #ffffff;
   font-size: 28rpx;
   font-weight: 700;
@@ -156,9 +156,9 @@
   align-items: center;
   justify-content: center;
   padding: 0 26rpx;
-  border-radius: 999rpx;
+  border-radius: 22rpx;
   background: #ffffff;
-  color: #101418;
+  color: #1d1d1f;
   font-size: 25rpx;
   font-weight: 700;
 }

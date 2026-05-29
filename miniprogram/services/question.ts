@@ -10,10 +10,12 @@ import type {
 import { callCloudFunction } from "./cloud";
 
 const latestQuestionKey = "question.latest";
+const questionListKey = "question.list";
 const printCartKey = "library.printCart";
 
 export function saveLatestQuestion(question: Question): void {
   wx.setStorageSync(latestQuestionKey, question);
+  mergeLocalQuestion(question);
 }
 
 export function getLatestQuestion(): Question | null {
@@ -26,6 +28,16 @@ export function getPrintCart(): Question[] {
 
 export function savePrintCart(questions: Question[]): void {
   wx.setStorageSync(printCartKey, questions);
+}
+
+export function saveLocalQuestions(questions: Question[]): void {
+  wx.setStorageSync(questionListKey, questions);
+}
+
+function mergeLocalQuestion(question: Question): void {
+  const list = (wx.getStorageSync(questionListKey) as Question[]) || [];
+  const next = [question, ...list.filter((item) => item._id !== question._id)];
+  wx.setStorageSync(questionListKey, next);
 }
 
 export async function uploadQuestion(payload: UploadQuestionPayload): Promise<Question> {
@@ -91,6 +103,7 @@ export async function listQuestions(payload: ListQuestionsPayload = {}): Promise
   });
 
   if (response.ok && response.data?.questions) {
+    saveLocalQuestions(response.data.questions);
     return response.data.questions;
   }
 

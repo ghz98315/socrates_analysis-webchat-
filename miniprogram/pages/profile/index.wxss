@@ -1,20 +1,59 @@
 .credit-card {
   margin-top: 32rpx;
   padding: 34rpx;
+  background: linear-gradient(145deg, #ffffff 0%, #eef6ff 100%);
 }
 
 .eyebrow {
-  color: #6f7680;
+  color: #6e6e73;
   font-size: 24rpx;
   font-weight: 650;
 }
 
 .credit-number {
   margin-top: 16rpx;
-  color: #101418;
+  color: #1d1d1f;
   font-size: 72rpx;
   font-weight: 800;
   line-height: 1;
+}
+
+.credit-reward {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18rpx;
+  margin-top: 24rpx;
+  padding-top: 22rpx;
+  border-top: 1rpx solid rgba(0, 122, 255, 0.12);
+}
+
+.credit-reward-title {
+  display: block;
+  color: #1d1d1f;
+  font-size: 26rpx;
+  font-weight: 760;
+}
+
+.credit-reward-text {
+  display: block;
+  margin-top: 4rpx;
+  color: #6e6e73;
+  font-size: 22rpx;
+}
+
+.credit-reward-badge {
+  display: inline-flex;
+  min-height: 48rpx;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18rpx;
+  border-radius: 999rpx;
+  background: #e8f7ee;
+  color: #248a3d;
+  font-size: 24rpx;
+  font-weight: 800;
 }
 
 .stats-grid {
@@ -30,13 +69,13 @@
 
 .stat-number {
   display: block;
-  color: #101418;
+  color: #1d1d1f;
   font-size: 44rpx;
   font-weight: 800;
 }
 
 .muted {
-  color: #8b939e;
+  color: #8e8e93;
   font-size: 24rpx;
 }
 
@@ -50,11 +89,40 @@
   min-height: 94rpx;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1rpx solid #eceef2;
-  color: #2f3742;
+  border-bottom: 1rpx solid rgba(0, 0, 0, 0.06);
+  color: #2c2c2e;
   font-size: 28rpx;
 }
 
 .setting-row:last-child {
   border-bottom: 0;
+}
+
+.setting-row.tappable {
+  cursor: pointer;
+}
+
+.setting-row-right {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.setting-reward {
+  display: inline-flex;
+  min-height: 42rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14rpx;
+  border-radius: 999rpx;
+  background: #e8f7ee;
+  color: #248a3d;
+  font-size: 22rpx;
+  font-weight: 760;
+}
+
+.setting-arrow {
+  color: #c7c7cc;
+  font-size: 42rpx;
+  line-height: 1;
 }

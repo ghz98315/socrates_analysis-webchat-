@@ -1,0 +1,48 @@
+<view class="page feedback-page">
+  <view class="page-title">问题反馈</view>
+  <view class="page-subtitle">告诉我们哪里不顺手，提交有效建议可额外获得 20 次 AI 额度</view>
+
+  <view class="reward-card card">
+    <view class="reward-amount">
+      <text class="reward-number">20</text>
+      <text class="reward-unit">次 AI 额度</text>
+    </view>
+    <view class="reward-copy">
+      <text class="reward-title">提交一条有效改善建议，自动发放奖励</text>
+      <text class="reward-text">首次提交可领取，后续不重复奖励。</text>
+    </view>
+  </view>
+
+  <view class="feedback-card card">
+    <text class="field-label">反馈类型</text>
+    <view class="type-grid">
+      <button
+        wx:for="{{typeOptions}}"
+        wx:key="value"
+        class="type-option {{type === item.value ? 'active' : ''}}"
+        data-value="{{item.value}}"
+        bindtap="handleTypeChange"
+      >{{item.label}}</button>
+    </view>
+
+    <text class="field-label">具体情况</text>
+    <textarea
+      class="feedback-textarea"
+      value="{{content}}"
+      maxlength="1000"
+      placeholder="例如：识别哪里不准、哪个按钮不好用、希望增加什么能力"
+      bindinput="handleContentInput"
+    ></textarea>
+
+    <text class="field-label">联系方式（选填）</text>
+    <input
+      class="contact-input"
+      value="{{contact}}"
+      maxlength="120"
+      placeholder="微信号、手机号或邮箱"
+      bindinput="handleContactInput"
+    />
+  </view>
+
+  <button class="primary-button submit-button" loading="{{isSubmitting}}" bindtap="handleSubmit">提交反馈</button>
+</view>

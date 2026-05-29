@@ -1,11 +1,18 @@
 <view class="page profile-page">
-  <view class="page-title">我的</view>
-  <view class="page-subtitle">MVP 阶段先提供学习统计和配置占位</view>
+  <view class="page-title">设置</view>
+  <view class="page-subtitle">查看额度、学习统计和使用说明</view>
 
   <view class="credit-card card">
     <text class="eyebrow">免费 AI 额度</text>
     <view class="credit-number">{{creditBalance}}</view>
     <text class="page-subtitle">只有大模型调用成功后扣减</text>
+    <view class="credit-reward" bindtap="handleFeedback">
+      <view>
+        <text class="credit-reward-title">提交改善建议</text>
+        <text class="credit-reward-text">首次有效反馈自动奖励</text>
+      </view>
+      <text class="credit-reward-badge">+20 次</text>
+    </view>
   </view>
 
   <view class="stats-grid">
@@ -20,6 +27,21 @@
   </view>
 
   <view class="settings card">
+    <view class="setting-row tappable" bindtap="handleProductIntro">
+      <text>产品介绍</text>
+      <text class="setting-arrow">›</text>
+    </view>
+    <view class="setting-row tappable" bindtap="handleHelp">
+      <text>使用说明</text>
+      <text class="setting-arrow">›</text>
+    </view>
+    <view class="setting-row tappable" bindtap="handleFeedback">
+      <text>问题反馈</text>
+      <view class="setting-row-right">
+        <text class="setting-reward">+20 次额度</text>
+        <text class="setting-arrow">›</text>
+      </view>
+    </view>
     <view class="setting-row">
       <text>默认学科</text>
       <text class="pill pill-blue">数学</text>

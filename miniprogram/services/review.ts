@@ -5,6 +5,8 @@ import type {
   FeynmanJudgeResult,
   JudgeFeynmanPayload,
   Question,
+  ListReviewLogsPayload,
+  ListReviewLogsResult,
   ReviewLog,
   ReviewOverview,
   UpdateReviewResult,
@@ -18,7 +20,13 @@ const currentReviewLogKey = "review.current";
 const reviewSteps: EbbinghausStep[] = [1, 3, 7, 15];
 
 export function saveLocalReviewLogs(logs: ReviewLog[]): void {
-  wx.setStorageSync(reviewLogsKey, logs);
+  const existing = getLocalReviewLogs();
+  const map = new Map<string, ReviewLog>();
+  [...existing, ...logs].forEach((log) => {
+    const key = log._id || `${log.question_id}-${log.ebbinghaus_step}-${log.scheduled_date}`;
+    map.set(key, log);
+  });
+  wx.setStorageSync(reviewLogsKey, Array.from(map.values()));
 }
 
 export function getLocalReviewLogs(): ReviewLog[] {
@@ -48,12 +56,44 @@ export async function createReviewLogs(questionId: string): Promise<ReviewLog[]>
   return [];
 }
 
+export async function listReviewLogs(payload: ListReviewLogsPayload = {}): Promise<ReviewLog[]> {
+  const response = await callCloudFunction<ListReviewLogsResult, ListReviewLogsPayload>({
+    name: "listReviewLogs",
+    data: payload,
+    allowMock: false
+  });
+
+  if (response.ok && response.data?.logs) {
+    saveLocalReviewLogs(response.data.logs);
+    return response.data.logs;
+  }
+
+  return getLocalReviewLogs();
+}
+
 export function getReviewOverview(): ReviewOverview {
   const logs = getLocalReviewLogs();
   const latest = getLatestQuestion();
   const today = formatDate(new Date());
-  const pendingDueLogs = logs.filter((log) => log.status === "pending" && log.scheduled_date <= today);
-  const todayQuestions: Question[] = latest && pendingDueLogs.some((log) => log.question_id === latest._id) ? [latest] : [];
+  const questionList = ((wx.getStorageSync("question.list") as Question[]) || []).filter(Boolean);
+  const questionMap = [latest, ...questionList].filter(Boolean).reduce<Record<string, Question>>((memo, question) => {
+    memo[(question as Question)._id] = question as Question;
+    return memo;
+  }, {});
+  const seenQuestionIds = new Set<string>();
+  const pendingDueLogs = logs
+    .filter((log) => log.status === "pending" && log.scheduled_date <= today)
+    .sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date));
+  const todayQuestions: Question[] = pendingDueLogs
+    .map((log) => {
+      const question = questionMap[log.question_id];
+      if (!question || seenQuestionIds.has(question._id)) {
+        return null;
+      }
+      seenQuestionIds.add(question._id);
+      return question;
+    })
+    .filter(Boolean) as Question[];
   const reviewStats = reviewSteps.map((step) => {
     const stepLogs = logs.filter((log) => log.ebbinghaus_step === step);
     const done = stepLogs.filter((log) => log.status === "passed").length;

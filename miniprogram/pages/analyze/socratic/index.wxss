@@ -8,9 +8,10 @@
 
 .question-panel {
   padding: 28rpx 30rpx;
-  border: 1rpx solid #e4e9ef;
-  border-radius: 24rpx;
+  border: 1rpx solid rgba(0, 0, 0, 0.05);
+  border-radius: 16rpx;
   background: #ffffff;
+  box-shadow: 0 18rpx 48rpx rgba(0, 0, 0, 0.05);
 }
 
 .question-meta {
@@ -21,7 +22,7 @@
 
 .eyebrow {
   display: block;
-  color: #6f7680;
+  color: #6e6e73;
   font-size: 24rpx;
   font-weight: 650;
 }
@@ -29,8 +30,8 @@
 .question-status {
   min-width: 88rpx;
   border-radius: 999rpx;
-  background: #e5f0ff;
-  color: #214f8b;
+  background: #e8f2ff;
+  color: #007aff;
   font-size: 22rpx;
   font-weight: 700;
   line-height: 44rpx;
@@ -40,7 +41,7 @@
 .question-text {
   display: block;
   margin-top: 16rpx;
-  color: #2f3742;
+  color: #2c2c2e;
   font-size: 29rpx;
   line-height: 1.65;
 }
@@ -48,14 +49,14 @@
 .step-card {
   margin-top: 20rpx;
   padding: 28rpx;
-  border: 1rpx solid #eceef2;
-  border-radius: 24rpx;
-  background: #f0f2f5;
+  border: 1rpx solid rgba(0, 0, 0, 0.05);
+  border-radius: 16rpx;
+  background: #f2f2f7;
 }
 
 .step-card.unlocked {
   background: #ffffff;
-  box-shadow: 0 12rpx 36rpx rgba(16, 20, 24, 0.05);
+  box-shadow: 0 18rpx 48rpx rgba(0, 0, 0, 0.05);
 }
 
 .step-header {
@@ -80,14 +81,14 @@
   align-items: center;
   justify-content: center;
   border-radius: 16rpx;
-  background: #101418;
+  background: #007aff;
   color: #ffffff;
   font-size: 21rpx;
   font-weight: 800;
 }
 
 .step-title {
-  color: #101418;
+  color: #1d1d1f;
   font-size: 31rpx;
   font-weight: 780;
 }
@@ -95,7 +96,7 @@
 .step-content {
   display: block;
   margin-top: 20rpx;
-  color: #2f3742;
+  color: #2c2c2e;
   font-size: 28rpx;
   line-height: 1.65;
 }
@@ -107,7 +108,7 @@
 .locked-line {
   height: 22rpx;
   border-radius: 999rpx;
-  background: #dfe4eb;
+  background: #d1d1d6;
 }
 
 .locked-line.long {
@@ -122,7 +123,7 @@
 .locked-copy {
   display: block;
   margin-top: 18rpx;
-  color: #8b939e;
+  color: #8e8e93;
   font-size: 24rpx;
 }
 

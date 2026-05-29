@@ -1,12 +1,12 @@
 page {
-  background: #101418;
+  background: #f5f5f7;
 }
 
 .feynman-page {
   min-height: 100vh;
   padding: 42rpx 28rpx 60rpx;
-  color: #ffffff;
-  background: #101418;
+  color: #1d1d1f;
+  background: #f5f5f7;
 }
 
 .stage-title {
@@ -18,7 +18,7 @@ page {
 .stage-subtitle {
   display: block;
   margin-top: 12rpx;
-  color: #aeb6c2;
+  color: #6e6e73;
   font-size: 25rpx;
 }
 
@@ -31,9 +31,10 @@ page {
 .rubric-item {
   flex: 1;
   min-height: 52rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.14);
+  border: 1rpx solid rgba(0, 0, 0, 0.06);
   border-radius: 999rpx;
-  color: #d9dee6;
+  background: #ffffff;
+  color: #007aff;
   font-size: 23rpx;
   line-height: 52rpx;
   text-align: center;
@@ -42,23 +43,24 @@ page {
 .question-panel {
   display: flex;
   flex-direction: column;
-  min-height: 620rpx;
+  min-height: 520rpx;
   align-items: center;
   justify-content: center;
   padding: 32rpx;
   margin-top: 34rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.12);
-  border-radius: 28rpx;
+  border: 1rpx solid rgba(0, 0, 0, 0.05);
+  border-radius: 16rpx;
   background: #ffffff;
-  color: #2f3742;
+  color: #2c2c2e;
+  box-shadow: 0 18rpx 48rpx rgba(0, 0, 0, 0.06);
 }
 
 .question-label {
   align-self: flex-start;
   margin-bottom: 24rpx;
   border-radius: 999rpx;
-  background: #eef1f5;
-  color: #4f5964;
+  background: #f2f2f7;
+  color: #6e6e73;
   font-size: 22rpx;
   font-weight: 700;
   line-height: 44rpx;
@@ -69,8 +71,8 @@ page {
   width: 100%;
   height: 440rpx;
   margin-bottom: 24rpx;
-  border-radius: 8rpx;
-  background: #f7f7f9;
+  border-radius: 16rpx;
+  background: #f5f5f7;
 }
 
 .question-text {
@@ -85,26 +87,27 @@ page {
   align-items: center;
   justify-content: center;
   margin-top: 44rpx;
-  border-radius: 999rpx;
-  background: #e3f9e5;
-  color: #196b3a;
+  border-radius: 16rpx;
+  background: #007aff;
+  color: #ffffff;
   font-size: 30rpx;
   font-weight: 800;
 }
 
 .mic-button.recording {
   transform: scale(1.04);
-  background: #e5f0ff;
-  color: #214f8b;
+  background: #34c759;
+  color: #ffffff;
 }
 
 .transcript-panel,
 .result-panel {
   margin-top: 28rpx;
   padding: 28rpx;
-  border-radius: 28rpx;
+  border-radius: 16rpx;
   background: #ffffff;
-  color: #101418;
+  color: #1d1d1f;
+  box-shadow: 0 18rpx 48rpx rgba(0, 0, 0, 0.06);
 }
 
 .panel-head {
@@ -122,7 +125,7 @@ page {
 }
 
 .panel-hint {
-  color: #6f7680;
+  color: #6e6e73;
   font-size: 23rpx;
 }
 
@@ -135,8 +138,8 @@ page {
 .mini-checklist text {
   flex: 1;
   border-radius: 999rpx;
-  background: #e5f0ff;
-  color: #214f8b;
+  background: #e8f2ff;
+  color: #007aff;
   font-size: 22rpx;
   font-weight: 700;
   line-height: 46rpx;
@@ -147,7 +150,7 @@ page {
   margin-top: 18rpx;
   padding: 18rpx;
   border: 1rpx solid #f1d2cd;
-  border-radius: 8rpx;
+  border-radius: 16rpx;
   background: #fff5f2;
   color: #8f3328;
   font-size: 24rpx;
@@ -159,9 +162,9 @@ page {
   min-height: 180rpx;
   margin-top: 18rpx;
   padding: 22rpx;
-  border-radius: 20rpx;
-  background: #f7f7f9;
-  color: #2f3742;
+  border-radius: 16rpx;
+  background: #f5f5f7;
+  color: #1d1d1f;
   font-size: 27rpx;
   line-height: 1.6;
 }
@@ -172,8 +175,8 @@ page {
   align-items: center;
   justify-content: center;
   margin-top: 22rpx;
-  border-radius: 999rpx;
-  background: #101418;
+  border-radius: 16rpx;
+  background: #007aff;
   color: #ffffff;
   font-size: 28rpx;
   font-weight: 760;
@@ -182,7 +185,7 @@ page {
 .result-text {
   display: block;
   margin-top: 16rpx;
-  color: #2f3742;
+  color: #2c2c2e;
   font-size: 27rpx;
   line-height: 1.6;
 }

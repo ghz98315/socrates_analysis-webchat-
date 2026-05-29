@@ -158,6 +158,15 @@ export interface CreateReviewLogsResult {
   logs: ReviewLog[];
 }
 
+export interface ListReviewLogsPayload {
+  status?: ReviewStatus | "all";
+  questionId?: string;
+}
+
+export interface ListReviewLogsResult {
+  logs: ReviewLog[];
+}
+
 export interface ReviewProgressStat {
   step: EbbinghausStep;
   done: number;

@@ -2,6 +2,18 @@ import { getLatestQuestion, saveDiagnosis } from "../../../services/question";
 import { createReviewLogs } from "../../../services/review";
 
 const defaultTags = ["知识盲区", "审题错误", "计算粗心", "模型混淆", "条件遗漏", "单位/符号错误"];
+const feedbackInviteHandledKey = "feedback.invite.handled";
+const feedbackSubmittedKey = "feedback.invite.submitted";
+const questionListKey = "question.list";
+
+function mergeQuestionList(question: { _id?: string }): void {
+  if (!question?._id) {
+    return;
+  }
+  const list = (wx.getStorageSync(questionListKey) as Array<{ _id?: string }>) || [];
+  const next = [question, ...list.filter((item) => item && item._id !== question._id)];
+  wx.setStorageSync(questionListKey, next);
+}
 
 function mapTags(tags: string[]): Record<string, boolean> {
   return tags.reduce<Record<string, boolean>>((memo, tag) => {
@@ -121,18 +133,19 @@ Page({
 
     this.setData({ isSaving: true });
     try {
-      await saveDiagnosis({
+      const question = await saveDiagnosis({
         questionId,
         tags,
         anti_mistake_action: antiMistakeAction
       });
+      mergeQuestionList(question);
       await createReviewLogs(questionId);
       wx.showModal({
         title: "复习计划已生成",
         content: "已安排 1、3、7、15 天复习。",
         showCancel: false,
         success: () => {
-          wx.switchTab({ url: "/pages/home/index" });
+          this.handlePlanCreated();
         }
       });
     } catch (error) {
@@ -140,5 +153,40 @@ Page({
     } finally {
       this.setData({ isSaving: false });
     }
+  },
+
+  handlePlanCreated() {
+    if (!this.shouldInviteFeedback()) {
+      wx.switchTab({ url: "/pages/home/index" });
+      return;
+    }
+
+    wx.setStorageSync(feedbackInviteHandledKey, {
+      source: "diagnosis_complete",
+      handled_at: Date.now()
+    });
+
+    wx.showModal({
+      title: "这次录题体验顺利吗？",
+      content: "欢迎说说哪里卡住了，帮助我们改进识别、裁剪和试卷生成。",
+      confirmText: "提建议",
+      cancelText: "稍后",
+      success: (modalRes) => {
+        if (modalRes.confirm) {
+          wx.navigateTo({
+            url: "/pages/feedback/index?source=diagnosis_complete"
+          });
+          return;
+        }
+        wx.switchTab({ url: "/pages/home/index" });
+      },
+      fail: () => {
+        wx.switchTab({ url: "/pages/home/index" });
+      }
+    });
+  },
+
+  shouldInviteFeedback() {
+    return !wx.getStorageSync(feedbackSubmittedKey) && !wx.getStorageSync(feedbackInviteHandledKey);
   }
 });

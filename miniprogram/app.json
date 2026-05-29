@@ -3,36 +3,40 @@
     "pages/home/index",
     "pages/library/index",
     "pages/profile/index",
+    "pages/product_intro/index",
     "pages/intake/crop/index",
     "pages/intake/confirm/index",
     "pages/analyze/socratic/index",
     "pages/analyze/diagnosis/index",
     "pages/feynman/stage/index",
-    "pages/library/print_preview/index"
+    "pages/library/print_preview/index",
+    "pages/feedback/index",
+    "pages/help/index"
   ],
   "window": {
     "navigationBarTitleText": "除错大师",
-    "navigationBarBackgroundColor": "#F7F7F9",
+    "navigationBarBackgroundColor": "#F5F5F7",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#F7F7F9"
+    "backgroundColor": "#F5F5F7"
   },
   "tabBar": {
-    "color": "#7A7F87",
-    "selectedColor": "#101418",
+    "custom": true,
+    "color": "#8E8E93",
+    "selectedColor": "#007AFF",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
-      {
-        "pagePath": "pages/home/index",
-        "text": "工作台"
-      },
       {
         "pagePath": "pages/library/index",
         "text": "题库"
       },
       {
+        "pagePath": "pages/home/index",
+        "text": "错题录入"
+      },
+      {
         "pagePath": "pages/profile/index",
-        "text": "我的"
+        "text": "设置"
       }
     ]
   },

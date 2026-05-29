@@ -1,0 +1,57 @@
+.intro-page {
+  padding-bottom: 82rpx;
+}
+
+.intro-flow {
+  margin-top: 28rpx;
+}
+
+.intro-step {
+  display: flex;
+  gap: 24rpx;
+  margin-top: 18rpx;
+  padding: 28rpx;
+}
+
+.intro-step:first-child {
+  margin-top: 0;
+}
+
+.intro-index {
+  display: flex;
+  width: 64rpx;
+  height: 64rpx;
+  flex: 0 0 64rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16rpx;
+  background: #e8f2ff;
+  color: #007aff;
+  font-size: 22rpx;
+  font-weight: 800;
+}
+
+.intro-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.intro-title {
+  display: block;
+  color: #1d1d1f;
+  font-size: 30rpx;
+  font-weight: 780;
+  line-height: 1.35;
+}
+
+.intro-text {
+  display: block;
+  margin-top: 10rpx;
+  color: #5f6368;
+  font-size: 26rpx;
+  line-height: 1.65;
+}
+
+.intro-button {
+  margin-top: 30rpx;
+}

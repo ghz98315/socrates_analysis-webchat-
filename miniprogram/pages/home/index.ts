@@ -1,5 +1,6 @@
 import { login } from "../../services/user";
-import { getNextPendingReviewLog, getReviewOverview, saveCurrentReviewLog } from "../../services/review";
+import { getNextPendingReviewLog, getReviewOverview, listReviewLogs, saveCurrentReviewLog, saveLocalReviewLogs } from "../../services/review";
+import { listQuestions, saveLocalQuestions } from "../../services/question";
 
 Page({
   data: {
@@ -15,13 +16,37 @@ Page({
   },
   async onLoad() {
     const user = await login();
+    this.setData({
+      creditBalance: user.credit_balance
+    });
+    this.refreshReviewOverview();
+  },
+  onShow() {
+    this.refreshReviewOverview();
+  },
+  async refreshReviewOverview() {
     const overview = getReviewOverview();
     this.setData({
-      creditBalance: user.credit_balance,
       todayCount: overview.todayCount,
       reviewStats: overview.reviewStats,
       todayQuestions: overview.todayQuestions
     });
+    try {
+      const [questions, logs] = await Promise.all([
+        listQuestions({ status: "all", question_type: "all", keyword: "" }),
+        listReviewLogs({ status: "all" })
+      ]);
+      saveLocalQuestions(questions);
+      saveLocalReviewLogs(logs);
+      const nextOverview = getReviewOverview();
+      this.setData({
+        todayCount: nextOverview.todayCount,
+        reviewStats: nextOverview.reviewStats,
+        todayQuestions: nextOverview.todayQuestions
+      });
+    } catch (error) {
+      console.error("refreshReviewOverview failed", error);
+    }
   },
   handleIntake() {
     wx.chooseMedia({
@@ -47,6 +72,16 @@ Page({
           icon: "none"
         });
       }
+    });
+  },
+  handleHelp() {
+    wx.navigateTo({
+      url: "/pages/help/index"
+    });
+  },
+  handleFeedback() {
+    wx.navigateTo({
+      url: "/pages/feedback/index?source=home_reward"
     });
   },
   handleReview() {

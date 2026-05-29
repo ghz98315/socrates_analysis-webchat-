@@ -1,0 +1,64 @@
+.help-page {
+  padding-bottom: 70rpx;
+}
+
+.guide-card {
+  display: flex;
+  gap: 24rpx;
+  margin-top: 22rpx;
+  padding: 28rpx;
+}
+
+.guide-index {
+  display: flex;
+  width: 62rpx;
+  height: 62rpx;
+  flex: 0 0 62rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16rpx;
+  background: #e8f2ff;
+  color: #007aff;
+  font-size: 22rpx;
+  font-weight: 800;
+}
+
+.guide-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.guide-title {
+  display: block;
+  color: #1d1d1f;
+  font-size: 31rpx;
+  font-weight: 780;
+}
+
+.guide-text {
+  display: block;
+  margin-top: 10rpx;
+  color: #6e6e73;
+  font-size: 26rpx;
+  line-height: 1.65;
+}
+
+.faq-card {
+  margin-top: 24rpx;
+  padding: 30rpx;
+}
+
+.faq-title {
+  display: block;
+  color: #1d1d1f;
+  font-size: 31rpx;
+  font-weight: 780;
+}
+
+.faq-text {
+  display: block;
+  margin-top: 14rpx;
+  color: #3a3a3c;
+  font-size: 26rpx;
+  line-height: 1.55;
+}

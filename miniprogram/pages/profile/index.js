@@ -73,5 +73,23 @@ Page({
         this.setData({ isLoading: false });
       }
     });
+  },
+
+  handleHelp() {
+    wx.navigateTo({
+      url: "/pages/help/index"
+    });
+  },
+
+  handleProductIntro() {
+    wx.navigateTo({
+      url: "/pages/product_intro/index"
+    });
+  },
+
+  handleFeedback() {
+    wx.navigateTo({
+      url: "/pages/feedback/index?source=settings"
+    });
   }
 });

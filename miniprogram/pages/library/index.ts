@@ -3,6 +3,7 @@ import { getPrintCart, listQuestions, savePrintCart } from "../../services/quest
 import { typeLabel } from "../../utils/mock";
 
 type QuestionView = Question & { typeLabel: string; hasFigureImage: boolean };
+const questionListKey = "question.list";
 
 function toView(question: Question): QuestionView {
   return {
@@ -45,6 +46,7 @@ Page({
       question_type: this.data.typeFilter
     };
     const questions = await listQuestions(payload);
+    wx.setStorageSync(questionListKey, questions);
     this.setData({
       questions: questions.map(toView)
     });
@@ -135,6 +137,7 @@ Page({
     const cart = (this.data.cart as Question[]).map(updateQuestion);
 
     savePrintCart(cart);
+    wx.setStorageSync(questionListKey, questions);
     this.setData({
       questions,
       cart,

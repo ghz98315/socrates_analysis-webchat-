@@ -1,4 +1,32 @@
 const defaultTags = ["知识盲区", "审题错误", "计算粗心", "模型混淆", "条件遗漏", "单位/符号错误"];
+const feedbackInviteHandledKey = "feedback.invite.handled";
+const feedbackSubmittedKey = "feedback.invite.submitted";
+const questionListKey = "question.list";
+const reviewLogsKey = "review.logs";
+
+function mergeQuestionList(question) {
+  if (!question || !question._id) {
+    return;
+  }
+  const list = wx.getStorageSync(questionListKey) || [];
+  const next = [question, ...list.filter((item) => item && item._id !== question._id)];
+  wx.setStorageSync(questionListKey, next);
+}
+
+function mergeReviewLogs(newLogs) {
+  const existing = wx.getStorageSync(reviewLogsKey) || [];
+  const map = new Map();
+  [...existing, ...newLogs].forEach((log) => {
+    if (!log) {
+      return;
+    }
+    const key = log._id || `${log.question_id}-${log.ebbinghaus_step}-${log.scheduled_date}`;
+    map.set(key, log);
+  });
+  const next = Array.from(map.values());
+  wx.setStorageSync(reviewLogsKey, next);
+  return next;
+}
 
 function mapTags(tags) {
   return tags.reduce((memo, tag) => {
@@ -143,6 +171,7 @@ Page({
           return;
         }
         wx.setStorageSync("question.latest", result.data.question);
+        mergeQuestionList(result.data.question);
         this.createReviewLogs(questionId);
       },
       fail: (error) => {
@@ -162,8 +191,8 @@ Page({
         if (!result.ok) {
           console.error("createReviewLogs failed", JSON.stringify(result));
         } else if (result.data && Array.isArray(result.data.logs)) {
-          wx.setStorageSync("review.logs", result.data.logs);
-          const firstPending = result.data.logs.find((log) => log.status === "pending") || result.data.logs[0];
+          const logs = mergeReviewLogs(result.data.logs);
+          const firstPending = logs.find((log) => log.status === "pending") || logs[0];
           if (firstPending) {
             wx.setStorageSync("review.current", firstPending);
           }
@@ -173,7 +202,7 @@ Page({
           content: "已安排 1、3、7、15 天复习。",
           showCancel: false,
           success: () => {
-            wx.switchTab({ url: "/pages/home/index" });
+            this.handlePlanCreated();
           }
         });
       },
@@ -185,5 +214,40 @@ Page({
         this.setData({ isSaving: false });
       }
     });
+  },
+
+  handlePlanCreated() {
+    if (!this.shouldInviteFeedback()) {
+      wx.switchTab({ url: "/pages/home/index" });
+      return;
+    }
+
+    wx.setStorageSync(feedbackInviteHandledKey, {
+      source: "diagnosis_complete",
+      handled_at: Date.now()
+    });
+
+    wx.showModal({
+      title: "这次录题体验顺利吗？",
+      content: "欢迎说说哪里卡住了，帮助我们改进识别、裁剪和试卷生成。",
+      confirmText: "提建议",
+      cancelText: "稍后",
+      success: (modalRes) => {
+        if (modalRes.confirm) {
+          wx.navigateTo({
+            url: "/pages/feedback/index?source=diagnosis_complete"
+          });
+          return;
+        }
+        wx.switchTab({ url: "/pages/home/index" });
+      },
+      fail: () => {
+        wx.switchTab({ url: "/pages/home/index" });
+      }
+    });
+  },
+
+  shouldInviteFeedback() {
+    return !wx.getStorageSync(feedbackSubmittedKey) && !wx.getStorageSync(feedbackInviteHandledKey);
   }
 });
