@@ -968,3 +968,43 @@ requestId: 7e8be012-53a5-4d77-9ebd-4dd11b2d1329
 1. 重新部署 `generatePdf`。
 2. 用连续两道含独立图形的题生成 PDF，确认两题图形不重叠。
 3. 确认每道题中题干位于图形上方，图形仍属于同一题块，不跑到下一题区域。
+
+## 36. MVP 收口：反馈奖励、产品介绍、跨设备复习与关键 UI 回归
+更新时间：2026-05-29 21:30
+
+触发背景：
+- 内测前需要把用户反馈、奖励机制、产品介绍、跨设备复习清单和底部导航体验收口。
+- 反馈奖励不能只按“写了字”发放，需要判断建议是否对系统改进有基本帮助。
+- 组卷预览底部按钮、底部 Tab、图形选取入口和首页待复习清单仍有体验问题需要统一整理。
+
+本次实现：
+- 新增问题反馈页与 `submitFeedback` 云函数，反馈写入 `feedbacks` 集合。
+- `submitFeedback` 增加基础有效性判断：无意义重复、测试内容、泛泛夸奖、只为领额度的内容不会保存，也不会发放奖励；有效反馈记录 `quality.reason` 与 `quality.matched_keywords`。
+- 首次有效反馈奖励 20 次 AI 额度，通过 `users.feedback_reward_granted_at` 限制只发一次，并更新 `users.credit_balance`。
+- 首页、设置页额度卡、设置页反馈入口和反馈页顶部均增加 `+20 次` 奖励露出。
+- 诊断完成后增加一次性反馈邀请，用户可从完成场景直接进入反馈页。
+- 新增产品介绍页，按 7 步流程展示：提取错题题目 -> 引导解题思路 -> 不直接给答案 -> 分析做错原因 -> 生成个人题库 -> 艾宾浩斯复习 -> 费曼学习复述。
+- 新增 `listReviewLogs` 云函数，首页同时拉取云端题库和复习记录，支持跨设备显示所有当天及以前待复习清单。
+- 确认页图形选取只在疑似图形题时展示，按钮居中，降低普通题混淆。
+- 底部 Tab 改为不透明背景，顺序调整为：题库 / 错题录入 / 设置。
+- 组卷预览底部按钮上移，降低与底部 Tab 重叠风险。
+- 新增整理文档：`docs/2026-05-29-feedback-product-intro-and-review-sync.md`。
+
+已验证：
+- `node --check miniprogram/pages/home/index.js`
+- `node --check miniprogram/pages/profile/index.js`
+- `node --check miniprogram/pages/feedback/index.js`
+- `node --check miniprogram/pages/product_intro/index.js`
+- `node --check cloudfunctions/submitFeedback/index.js`
+- `node --check cloudfunctions/listReviewLogs/index.js`
+- `miniprogram/app.json`、`miniprogram/pages/feedback/index.json`、`miniprogram/pages/product_intro/index.json`、`miniprogram/pages/help/index.json` JSON 解析通过。
+- 本地 checkpoint 已提交并推送到 GitHub：`5ada0ef checkpoint: complete mvp feedback and review polish`。
+
+待真机 / 云端复测：
+1. 在云数据库创建 `feedbacks` 集合。
+2. 部署 `submitFeedback` 与 `listReviewLogs` 云函数。
+3. 在微信开发者工具中检查产品介绍、反馈页、奖励入口、底部 Tab、组卷预览按钮位置。
+4. 用真实账号提交有效反馈，确认首次奖励 20 次；再提交一次确认不重复奖励。
+5. 提交“测试测试”“很好很好”“领额度”等无效反馈，确认不会保存和发奖，并提示重新提交。
+6. 用两个设备登录同一微信用户，确认首页能跨设备显示当天待复习错题。
+7. 用普通题和图形题分别录入，确认图形选取入口展示逻辑符合预期。
